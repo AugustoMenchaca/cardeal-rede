@@ -1,0 +1,39 @@
+# Imagens e discos de máquinas virtuais (VirtualBox)
+*.vdi
+*.vmdk
+*.vhd
+*.vhdx
+*.ova
+*.ovf
+*.vbox
+*.vbox-prev
+*.iso
+*.sav
+
+# Arquivos temporários de edição e LaTeX
+*.aux
+*.log
+*.out
+*.toc
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+*.bbl
+*.blg
+*.tmp
+*.bak
+*.swp
+*~
+
+# Sistema operacional e IDEs
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+
+# Chaves e credenciais locais
+*.key
+*.pem
+*.p12
+.env
