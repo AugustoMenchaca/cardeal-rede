@@ -1,6 +1,6 @@
 # VM Cliente e Testes (`cliente`)
 
-- **VM:** `cliente` (Debian 12 com GUI — 2 GB RAM / 15 GB disco)
+- **VM:** `cliente` (Ubuntu com GUI — 2 GB RAM / 15 GB disco)
 - **Responsáveis:** Augusto e Pedro
 - **Rede:** Adapter 1 em Rede Interna (`cardeal-lan`), IP obtido dinamicamente via DHCP (`192.168.10.100–200`)
 

@@ -17,10 +17,10 @@
 
 | VM | Sistema Operacional | RAM | Disco | Interfaces VirtualBox | Serviços |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `gw` | Debian 12 (sem GUI) | 512 MB | 8 GB | NAT (WAN) + Rede Interna (`cardeal-lan`) | Gateway/NAT (`nftables`), DHCP (`isc-dhcp-server`), DNS (`BIND9`) |
-| `srv` | Debian 12 (sem GUI) | 1 GB | 10 GB | Rede Interna (`cardeal-lan`) | Apache (HTTP), Samba (SMB) |
-| `mail` | Debian 12 (sem GUI) | 1 GB | 8 GB | Rede Interna (`cardeal-lan`) | Postfix (SMTP), Dovecot (IMAP) |
-| `cliente` | Debian 12 (GUI) | 2 GB | 15 GB | Rede Interna (`cardeal-lan`) | Navegador, Thunderbird, Wireshark, testes |
+| `gw` | Ubuntu Server (sem GUI) | 512 MB | 8 GB | NAT (WAN) + Rede Interna (`cardeal-lan`) | Gateway/NAT (`nftables`), DHCP (`isc-dhcp-server`), DNS (`BIND9`) |
+| `srv` | Ubuntu Server (sem GUI) | 1 GB | 10 GB | Rede Interna (`cardeal-lan`) | Apache (HTTP), Samba (SMB) |
+| `mail` | Ubuntu Server (sem GUI) | 1 GB | 8 GB | Rede Interna (`cardeal-lan`) | Postfix (SMTP), Dovecot (IMAP) |
+| `cliente` | Ubuntu (GUI) | 2 GB | 15 GB | Rede Interna (`cardeal-lan`) | Navegador, Thunderbird, Wireshark, testes |
 
 *(Detalhar configurações relevantes de cada VM e referenciar os scripts/arquivos nas pastas `gateway/`, `dhcp/`, `dns/`, `web/`, `samba/`, `email/` e `cliente/`.)*
 
@@ -79,7 +79,7 @@
 ## 7. Justificativas das Decisões Tomadas *(Item 3.h)*
 
 *(Expandir a partir da proposta inicial:)*
-- Escolha do Debian 12 sem GUI nos servidores e distribuição em 3 VMs servidoras + 1 cliente GUI.
+- Escolha do Ubuntu Server sem GUI nos servidores e distribuição em 3 VMs servidoras + 1 cliente GUI.
 - Agrupamento de Gateway + DHCP + DNS em `gw`, Web + Samba em `srv` e isolamento do E-mail em `mail`.
 - Uso do modo Rede Interna do VirtualBox para evitar conflito com DHCP nativo do hypervisor.
 - Escolha da sub-rede `192.168.10.0/24` para evitar sobreposição com `10.0.2.0/24` (NAT VirtualBox) e redes domésticas.

@@ -7,7 +7,7 @@ Projeto prático da disciplina de **Redes de Computadores** (CDTec / UFPel) para
   - Enunciado: [`docs/Trabalho Infraestrutura.pdf`](docs/Trabalho%20Infraestrutura.pdf)
   - Proposta inicial: [`docs/Trabalho_Redes_Cardeal.pdf`](docs/Trabalho_Redes_Cardeal.pdf)
 
-## Arquitetura das VMs (VirtualBox — Debian 12)
+## Arquitetura das VMs (VirtualBox — Ubuntu Server)
 
 | VM | Recursos | Interfaces VirtualBox | IP LAN | Serviços | Responsável |
 | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -47,7 +47,7 @@ Projeto prático da disciplina de **Redes de Computadores** (CDTec / UFPel) para
 
 ## Ordem de Implementação
 
-1. Criar as 4 VMs Debian 12 no VirtualBox e instalar os pacotes necessários ainda com placa em modo NAT (antes de isolar na `cardeal-lan`).
+1. Criar as 4 VMs (Ubuntu Server nos servidores e Ubuntu com GUI no cliente) no VirtualBox e instalar os pacotes necessários ainda com placa em modo NAT (antes de isolar na `cardeal-lan`).
 2. Configurar a rede estática e o roteamento/NAT em [`gateway/`](gateway/README.md) (`gw`).
 3. Configurar o servidor DHCP em [`dhcp/`](dhcp/README.md) (`gw`).
 4. Configurar o servidor DNS em [`dns/`](dns/README.md) (`gw`) e validar resolução direta, reversa e externa.

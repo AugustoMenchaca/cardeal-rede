@@ -1,6 +1,6 @@
 # Gateway / NAT (`gw`)
 
-- **VM:** `gw` (Debian 12 sem GUI — 512 MB RAM / 8 GB disco)
+- **VM:** `gw` (Ubuntu Server sem GUI — 512 MB RAM / 8 GB disco)
 - **Responsável:** Pedro (`@pedroizk`)
 - **Interfaces:**
   - WAN: NAT do VirtualBox (`10.0.2.0/24`)
@@ -8,7 +8,7 @@
 
 ## O que colocar nesta pasta
 
-- Configuração de interfaces de rede (ex.: `/etc/network/interfaces`).
+- Configuração de interfaces de rede via Netplan (`/etc/netplan/*.yaml`).
 - Configuração de encaminhamento IPv4 persistente (`net.ipv4.ip_forward = 1` em `/etc/sysctl.d/`).
 - Regras de NAT/masquerade com `nftables` (`/etc/nftables.conf`) persistentes ao reiniciar (`systemctl enable nftables`).
 - Script de provisionamento/aplicação (`setup.sh`).

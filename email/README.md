@@ -1,6 +1,6 @@
 # Servidor de E-mail (`mail`)
 
-- **VM:** `mail` (Debian 12 sem GUI — 1 GB RAM / 8 GB disco)
+- **VM:** `mail` (Ubuntu Server sem GUI — 1 GB RAM / 8 GB disco)
 - **Responsável:** Augusto (`@AugustoMenchaca`)
 - **IP estático:** `192.168.10.20/24` (gateway e DNS `192.168.10.1`)
 - **Serviços:** `Postfix` (SMTP — TCP porta 25) e `Dovecot` (IMAP — TCP porta 143)

@@ -1,6 +1,6 @@
 # Servidor Web (`srv`)
 
-- **VM:** `srv` (Debian 12 sem GUI — 1 GB RAM / 10 GB disco)
+- **VM:** `srv` (Ubuntu Server sem GUI — 1 GB RAM / 10 GB disco)
 - **Responsável:** Augusto (`@AugustoMenchaca`)
 - **IP estático:** `192.168.10.10/24` (gateway e DNS `192.168.10.1`)
 - **Serviço:** `Apache` (HTTP — TCP porta 80, sem TLS para inspeção no Wireshark)
