@@ -12,8 +12,38 @@
 - **Servidor DNS (`option domain-name-servers`):** `192.168.10.1`
 - **Domínio (`option domain-name`):** `cardeal.local`
 
-## O que colocar nesta pasta
+## Arquivos
 
-- `dhcpd.conf` (`/etc/dhcp/dhcpd.conf`)
-- `isc-dhcp-server` (`/etc/default/isc-dhcp-server` especificando `INTERFACESv4` apontando apenas para a placa LAN)
-- Script de instalação/aplicação (`setup.sh`)
+| Arquivo | Destino na VM |
+| :--- | :--- |
+| `dhcpd.conf` | `/etc/dhcp/dhcpd.conf` |
+| `isc-dhcp-server` | `/etc/default/isc-dhcp-server` (`INTERFACESv4="enp0s8"`, só a LAN) |
+| `setup.sh` | instala o pacote, copia os arquivos e reinicia o serviço |
+
+## Como aplicar
+
+Rodar depois do [`gateway/setup.sh`](../gateway/README.md), com a `enp0s8` já configurada em `192.168.10.1`.
+
+```bash
+cd dhcp
+sudo ./setup.sh
+```
+
+## Como testar
+
+Ligar outra VM na rede interna `cardeal-lan` com a placa em DHCP (o `cliente`, por exemplo) e conferir nela:
+
+```bash
+ip -br addr        # IP entre 192.168.10.100 e .200
+ip r               # default via 192.168.10.1
+ping -c 3 8.8.8.8  # testa também o NAT do gw
+```
+
+Na `gw`, os empréstimos aparecem em:
+
+```bash
+cat /var/lib/dhcp/dhcpd.leases
+journalctl -u isc-dhcp-server | grep DHCP
+```
+
+> Até o DNS estar configurado, a resolução de nomes no cliente não funciona (o DHCP já entrega `192.168.10.1` como DNS). Por isso o teste de internet é feito com `ping` direto para IP.
