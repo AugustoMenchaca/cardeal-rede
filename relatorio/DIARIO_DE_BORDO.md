@@ -51,11 +51,16 @@ Registro do que foi feito, decidido e encontrado de problema na implementação 
 | Instalador do Ubuntu 26.04 travou | Com 1024 MB de memória o instalador ficou em `connecting...` e depois mostrou `waiting for cloud-init...` e `generating crash report`, fechando a tela do instalador | Desligar a VM e aumentar a memória durante a instalação (esperado 2048 MB), esperando a tela do instalador aparecer antes de apertar teclas. A instalação concluiu depois disso |
 | Setas do teclado escritas na tela (`^[[B`, `^[[A`) | Teclas apertadas enquanto o instalador ainda carregava | Esperar o instalador ficar pronto antes de navegar |
 | Primeiro boot parecendo travado | Tela cheia de chaves SSH (cloud-init gerando as chaves do servidor) | Era normal. Esperar e apertar Enter para redesenhar o prompt de login |
+| Dovecot 2.4 em vez do 2.3 | O Ubuntu 26.04 instala o Dovecot 2.4.2, que tem outro formato de configuração (`mail_driver` e `mail_path` no lugar de `mail_location`, blocos `passdb pam` e `userdb passwd`) | Configuração escrita para a 2.4 em `email/dovecot-cardeal.conf`, validada com `doveconf -n` |
+| Domínio do Postfix gravado errado | O instalador juntou o hostname `mail` com `cardeal.local` e gravou `mailcardeal.local` em `/etc/mailname` e em `mydestination` | `email/setup.sh` regrava com `postconf -e` (`myhostname = mail.cardeal.local`, `mydomain = cardeal.local`) |
+| Script sem permissão de executar | O `scp` do Windows não preserva o bit de execução: `Permission denied` ao rodar `./setup.sh` | Rodar com `sudo bash setup.sh` |
+| Login IMAP funcionava, mas `select inbox` dava erro | O log do Dovecot mostrou `Failed to autocreate mailbox: Permission denied`. O Ubuntu define `mail_inbox_path = /var/mail/%{user}`, onde o usuário não tem permissão, enquanto o Postfix entrega em `~/Maildir` | `mail_inbox_path = ~/Maildir` no `dovecot-cardeal.conf`. Depois disso o IMAP retornou `1 EXISTS` |
 | Nome da caixa de instalação autônoma | Na versão instalada do VirtualBox a caixa se chama *Proceed with Unattended Installation* (o oposto do que estava escrito antes) | Deixar a caixa desmarcada |
 
 ## 5. Pendências (próximos passos)
 
-- [ ] Desligar a VM (`sudo poweroff`), conferir a memória em Settings, System, e tentar 1024 MB. Se não funcionar, manter 2048 MB e registrar no relatório
+- [x] Memória: a VM instalada roda bem com 1024 MB (`free -h`: 956 MiB totais, 756 MiB disponíveis). O instalador é que travava com 1024 MB
+- [x] Postfix e Dovecot 2.4.2 instalados e configurados (fase A). Envio local e leitura por IMAP testados com `pedro@cardeal.local`
 - [ ] Tirar o snapshot `ubuntu-instalado` com a VM desligada
 - [ ] Entrar por SSH pelo PowerShell: `ssh -p 2223 aluno@127.0.0.1`
 - [ ] **Verificar a versão do Dovecot que o Ubuntu 26.04 instala** (`dovecot --version` depois do `apt install`). Os arquivos de `email/` foram escritos para o Dovecot 2.3. Se a versão for a 2.4, a configuração tem outro formato e o `dovecot-cardeal.conf` precisa ser adaptado

@@ -31,15 +31,25 @@ ssh -p 2223 aluno@127.0.0.1
 ```
 
 ```bash
-cd ~/email && sudo ./setup.sh
+cd ~/email && sudo bash setup.sh
 ```
 
-## Como testar o envio local
+O script instala os pacotes, cria as contas `augusto` e `pedro`, configura Postfix e Dovecot, **testa o envio (SMTP) e a leitura (IMAP)** e grava `main.cf` na própria pasta. Pode ser rodado de novo sem problema.
+
+## Como testar na mão
+
+O `setup.sh` já faz estes testes no final, mas eles servem para repetir depois e para o relatório:
 
 ```bash
-echo "teste" | mail -s "oi" pedro@cardeal.local    # precisa de: sudo apt install -y bsd-mailx
+echo "teste" | mail -s "oi" pedro@cardeal.local
 sudo ls /home/pedro/Maildir/new
 printf 'a login pedro Pedro123\na select inbox\na logout\n' | nc 127.0.0.1 143
 ```
 
-Depois salvar a configuração: `postconf -n > email/main.cf`.
+Resultado esperado no IMAP: `Logged in`, `1 EXISTS` (ou mais) e `[READ-WRITE] Select completed`.
+
+Depois, trazer o `main.cf` gerado para o repo (PowerShell, na pasta do repo):
+
+```powershell
+scp -P 2223 aluno@127.0.0.1:~/email/main.cf email/main.cf
+```
