@@ -55,6 +55,7 @@ Registro do que foi feito, decidido e encontrado de problema na implementação 
 | Domínio do Postfix gravado errado | O instalador juntou o hostname `mail` com `cardeal.local` e gravou `mailcardeal.local` em `/etc/mailname` e em `mydestination` | `email/setup.sh` regrava com `postconf -e` (`myhostname = mail.cardeal.local`, `mydomain = cardeal.local`) |
 | Script sem permissão de executar | O `scp` do Windows não preserva o bit de execução: `Permission denied` ao rodar `./setup.sh` | Rodar com `sudo bash setup.sh` |
 | Login IMAP funcionava, mas `select inbox` dava erro | O log do Dovecot mostrou `Failed to autocreate mailbox: Permission denied`. O Ubuntu define `mail_inbox_path = /var/mail/%{user}`, onde o usuário não tem permissão, enquanto o Postfix entrega em `~/Maildir` | `mail_inbox_path = ~/Maildir` no `dovecot-cardeal.conf`. Depois disso o IMAP retornou `1 EXISTS` |
+| Teste de IMAP do `setup.sh` falhava | A resposta do servidor vinha só com `Waiting for authentication process`: logo depois do restart a autenticação do Dovecot demora alguns segundos, e o `nc -q1` fechava a conexão antes | O teste mantém a conexão aberta por 4 s e tenta até 5 vezes. A configuração do Dovecot estava correta |
 | Nome da caixa de instalação autônoma | Na versão instalada do VirtualBox a caixa se chama *Proceed with Unattended Installation* (o oposto do que estava escrito antes) | Deixar a caixa desmarcada |
 
 ## 5. Pendências (próximos passos)
@@ -112,11 +113,13 @@ Registro do que foi feito, decidido e encontrado de problema na implementação 
 | :--- | :--- | :--- |
 | Site inacessível pelo Windows | Em NAT, só a porta 22 da `srv` estava redirecionada, e o nome `www.cardeal.local` ainda não tem DNS | Regra de NAT `8080` para `80` para ver a página em `http://127.0.0.1:8080`. O acesso final será pelo `cliente`, na `cardeal-lan` |
 | `srv` sem IP na Rede Interna | O IP fixo não subiu: `netplan apply` deu `Cannot find unique matching interface for enp0s3`. O `00-installer-config.yaml` herdado do clone prende a placa ao MAC da `mail` (`08:00:27:d6:b7:a4`), que não existe na `srv`. O `networkctl` mostrava a placa usando `zzzz-dracut-default.network` em vez do netplan | O `rede.sh` passou a mover também o `00-installer-config.yaml`. Depois disso a `srv` ficou com `192.168.10.10/24` e o Samba abriu a porta 445. Na `mail` não deu erro porque o MAC é o mesmo do arquivo |
+| `scp` com `Permission denied` | Ao copiar `email/` de novo, os arquivos que já existiam foram sobrescritos, mas os novos (`01-mail.yaml`, `rede.sh`) não foram criados, e o `main.cf` falhou por ser do `root` (gravado pelo `setup.sh` com `sudo`). A pasta copiada do Windows ficou sem permissão de escrita | Apagar a pasta na VM (`sudo rm -rf ~/email`) antes de copiar de novo |
 | Aviso `AH00558` no Apache | Falta um `ServerName` global | Sem efeito no funcionamento. O VirtualHost já tem o `ServerName` |
 
 ### 8.4 Pendências
 
-- [ ] Snapshot `srv-configurada-nat` com a VM desligada
+- [x] Snapshot `srv-configurada-nat` tirado antes da fase B
+- [x] Reboot da `srv`: IP fixo e serviços voltam sozinhos (`192.168.10.10`, portas 80 e 445)
 - [x] Fase B: IP fixo e Rede Interna `cardeal-lan` na `mail` (`192.168.10.20`) e na `srv` (`192.168.10.10`). `ping` entre as duas: 3 de 3 respostas, 0% de perda
 - [ ] Testes a partir do `cliente` (HTTP, `smbclient`, Thunderbird) quando `gw` e DNS do Pedro estiverem prontos
 - [ ] Capturas `wireshark/http.pcapng` e `wireshark/email.pcapng`
