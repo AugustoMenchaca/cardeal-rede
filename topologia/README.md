@@ -1,17 +1,17 @@
 # Topologia da Rede
 
-Armazene aqui o diagrama final da infraestrutura para entrega e inclusão no relatório.
+Diagrama da infraestrutura, usado também no relatório.
 
-## Arquivos esperados
+## Arquivos
 
-- `topologia.png` — imagem final do diagrama (obrigatório conforme enunciado).
-- Arquivo fonte editável (ex.: `.drawio`, `.svg` ou `.mmd`), se utilizado.
+- `topologia.png`: imagem do diagrama.
+- `topologia.drawio`: arquivo fonte, feito no draw.io.
 
-## Elementos que devem constar no diagrama
+## O que aparece no diagrama
 
-- Internet e interface WAN (NAT do VirtualBox, ex.: `10.0.2.15`) da VM `gw`.
-- VM `gw` (`192.168.10.1`) com serviços Gateway/NAT, DHCP e DNS.
-- Segmento de rede interna `cardeal-lan` (`192.168.10.0/24`).
+- Internet e interface WAN (NAT do VirtualBox, `10.0.2.15`) da VM `gw`.
+- VM `gw` (`192.168.10.1`) com Gateway/NAT, DHCP e DNS.
+- Rede interna `cardeal-lan` (`192.168.10.0/24`).
 - VM `srv` (`192.168.10.10`) com Apache e Samba.
 - VM `mail` (`192.168.10.20`) com Postfix e Dovecot.
-- VM `cliente` (DHCP `192.168.10.100–200`) para testes e Wireshark.
+- VM `cliente` (DHCP, `192.168.10.100` a `.200`) para testes e Wireshark.

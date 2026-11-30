@@ -1,0 +1,49 @@
+<mxfile host="Electron" version="24.7.17">
+  <diagram name="topologia" id="cardeal-topologia">
+    <mxGraphModel dx="1100" dy="760" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="640" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="internet" value="Internet" style="ellipse;shape=cloud;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="334" y="20" width="160" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="gw" value="&lt;b&gt;gw&lt;/b&gt;&lt;br&gt;Gateway / NAT (nftables)&lt;br&gt;DHCP (isc-dhcp-server)&lt;br&gt;DNS (BIND9)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="314" y="170" width="200" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="wan" value="WAN - NAT do VirtualBox&lt;br&gt;10.0.2.15/24" style="endArrow=none;html=1;strokeWidth=2;fontSize=11;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="internet" target="gw">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="lan" value="Rede interna &lt;b&gt;cardeal-lan&lt;/b&gt; - 192.168.10.0/24" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="64" y="340" width="700" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="lan-gw" value="LAN&lt;br&gt;192.168.10.1/24" style="endArrow=none;html=1;strokeWidth=2;fontSize=11;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="gw" target="lan">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="srv" value="&lt;b&gt;srv&lt;/b&gt; - 192.168.10.10&lt;br&gt;Apache (HTTP, TCP 80)&lt;br&gt;Samba (SMB, TCP 445)&lt;br&gt;www e arquivos.cardeal.local" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="64" y="450" width="210" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="mail" value="&lt;b&gt;mail&lt;/b&gt; - 192.168.10.20&lt;br&gt;Postfix (SMTP, TCP 25)&lt;br&gt;Dovecot (IMAP, TCP 143)&lt;br&gt;mail.cardeal.local" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="309" y="450" width="210" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="cliente" value="&lt;b&gt;cliente&lt;/b&gt; - IP por DHCP&lt;br&gt;192.168.10.100 a .200&lt;br&gt;Firefox, Thunderbird&lt;br&gt;Wireshark" style="rounded=1;whiteSpace=wrap;html=1;dashed=1;fillColor=#ffffff;strokeColor=#666666;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="554" y="450" width="210" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="e-srv" style="endArrow=none;html=1;strokeWidth=2;" edge="1" parent="1" source="srv">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="169" y="370" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e-mail" style="endArrow=none;html=1;strokeWidth=2;" edge="1" parent="1" source="mail">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="414" y="370" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e-cliente" style="endArrow=none;html=1;strokeWidth=2;" edge="1" parent="1" source="cliente">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="659" y="370" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
