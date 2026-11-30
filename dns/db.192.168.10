@@ -1,0 +1,16 @@
+; /etc/bind/db.192.168.10
+; zona reversa da rede 192.168.10.0/24 (IP -> nome)
+
+$TTL    86400
+@       IN      SOA     gw.cardeal.local. admin.cardeal.local. (
+                        2026112301      ; serial (AAAAMMDDnn)
+                        3600            ; refresh
+                        1800            ; retry
+                        604800          ; expire
+                        86400 )         ; TTL negativo
+
+@       IN      NS      gw.cardeal.local.
+
+1       IN      PTR     gw.cardeal.local.
+10      IN      PTR     srv.cardeal.local.
+20      IN      PTR     mail.cardeal.local.

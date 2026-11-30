@@ -1,0 +1,13 @@
+// /etc/bind/named.conf.local da VM gw
+
+// zona direta
+zone "cardeal.local" {
+    type master;
+    file "/etc/bind/db.cardeal.local";
+};
+
+// zona reversa da rede 192.168.10.0/24
+zone "10.168.192.in-addr.arpa" {
+    type master;
+    file "/etc/bind/db.192.168.10";
+};

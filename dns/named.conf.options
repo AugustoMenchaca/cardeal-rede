@@ -1,0 +1,29 @@
+// /etc/bind/named.conf.options da VM gw
+
+acl lan {
+    127.0.0.1;
+    192.168.10.0/24;
+};
+
+options {
+    directory "/var/cache/bind";
+
+    // so escuta no loopback e na LAN, nunca na WAN
+    listen-on { 127.0.0.1; 192.168.10.1; };
+    listen-on-v6 { none; };
+
+    allow-query { lan; };
+
+    recursion yes;
+    allow-recursion { lan; };
+
+    // nomes externos vao para o DNS do NAT do VirtualBox
+    forwarders {
+        10.0.2.3;
+    };
+    forward only;
+
+    // o DNS do NAT do VirtualBox pode nao repassar as respostas DNSSEC,
+    // o que faria as consultas externas darem SERVFAIL com a validacao ligada
+    dnssec-validation no;
+};
