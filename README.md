@@ -13,7 +13,7 @@ Projeto prático da disciplina de **Redes de Computadores** (CDTec / UFPel) para
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | `gw` | 512 MB / 8 GB (headless) | Adapter 1: NAT (WAN)<br>Adapter 2: Rede Interna (`cardeal-lan`) | `192.168.10.1/24` | Gateway/NAT (`nftables`), DHCP (`isc-dhcp-server`), DNS (`BIND9`) | Pedro |
 | `srv` | 1 GB / 10 GB (headless) | Adapter 1: Rede Interna (`cardeal-lan`) | `192.168.10.10/24` | Web (`Apache` — HTTP/80), Arquivos (`Samba` — SMB/445) | Augusto |
-| `mail` | 1 GB / 8 GB (headless) | Adapter 1: Rede Interna (`cardeal-lan`) | `192.168.10.20/24` | E-mail (`Postfix` — SMTP/25, `Dovecot` — IMAP/143) | Augusto |
+| `mail` | 1 GB / 10 GB (headless) | Adapter 1: Rede Interna (`cardeal-lan`) | `192.168.10.20/24` | E-mail (`Postfix` — SMTP/25, `Dovecot` — IMAP/143) | Augusto |
 | `cliente` | 2 GB / 15 GB (GUI) | Adapter 1: Rede Interna (`cardeal-lan`) | DHCP (`.100–.200`) | Navegador, Thunderbird, Wireshark, testes e capturas | Ambos |
 
 > Serviços rodam em texto claro (HTTP, SMTP, IMAP) para permitir inspeção legível dos pacotes no Wireshark, conforme definido na proposta.

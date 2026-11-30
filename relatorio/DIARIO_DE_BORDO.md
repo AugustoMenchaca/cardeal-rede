@@ -1,0 +1,75 @@
+# Diário de bordo: VM `mail` (Augusto)
+
+Registro do que foi feito, decidido e encontrado de problema na implementação da VM `mail`. Serve de material para o relatório (itens 3.b configuração das VMs, 3.h justificativas e 3.i dificuldades).
+
+- **Data:** 22/11/2026
+- **Responsável:** Augusto Menchaca
+- **Estado ao fim do dia:** VM `mail` criada e com o Ubuntu Server instalado. Postfix, Dovecot e rede interna ainda não foram configurados.
+
+## 1. O que foi feito
+
+1. Leitura do enunciado (`docs/Trabalho Infraestrutura.pdf`) e da proposta inicial (`docs/Trabalho_Redes_Cardeal.pdf`) e revisão da estrutura do repositório.
+2. Estudo do papel de cada VM e do mapa de protocolos (aplicação, transporte e rede) de cada serviço, e das respostas esperadas das quatro capturas do Wireshark.
+3. Instalação do VirtualBox no Windows e download da ISO `ubuntu-26.04.1-live-server-amd64.iso` (2,73 GB).
+4. Criação da VM `mail` no VirtualBox (configuração na seção 2).
+5. Instalação do Ubuntu Server 26.04.1 LTS na VM, em português, com o servidor OpenSSH marcado no instalador.
+6. Primeiro login como `aluno` e verificação: IP `10.0.2.15` na interface `enp0s3` (rede NAT do VirtualBox), internet funcionando.
+7. Criação da regra de redirecionamento de porta do SSH no adaptador NAT: host `2223` para convidado `22`.
+8. Arquivos preparados na pasta `email/` (ainda **não testados em uma VM**): `setup.sh`, `dovecot-cardeal.conf`, `rede-estatica.sh` e `PASSO_A_PASSO.md`. Só a sintaxe dos scripts foi validada (`bash -n`).
+
+## 2. Configuração da VM `mail` (item 3.b)
+
+| Item | Valor |
+| :--- | :--- |
+| Nome da VM e hostname | `mail` |
+| Sistema operacional | Ubuntu Server 26.04.1 LTS (sem interface gráfica) |
+| Tipo reconhecido pelo VirtualBox | Ubuntu 25.04 (Plucky Puffin) 64 bits (o VirtualBox ainda não tem a 26.04 na lista) |
+| Processadores | 1 |
+| Memória | 1024 MB planejada. Durante a instalação foi preciso mais (ver seção 4). Conferir o valor final em Settings, System |
+| Disco | 10 GB, alocação dinâmica (`mail.vdi`) |
+| Inicialização | BIOS (EFI desmarcado) |
+| Instalação autônoma do VirtualBox | Desativada (instalação feita na mão) |
+| Rede atual (fase A) | Adaptador 1 em NAT, IP `10.0.2.15`, interface `enp0s3` |
+| Rede final (fase B) | Adaptador 1 em Rede Interna `cardeal-lan`, IP fixo `192.168.10.20/24`, gateway e DNS `192.168.10.1` |
+| Usuário de administração | `aluno` |
+| Uso do disco após a instalação | 56,2% de 8,02 GB na raiz `/` (o Ubuntu usou 8 GB dos 10 GB com LVM) |
+
+## 3. Decisões e motivos (item 3.h)
+
+| Decisão | Motivo |
+| :--- | :--- |
+| Ubuntu Server no lugar do Debian 12 da proposta inicial | Maior conhecimento do grupo sobre o Ubuntu. O repositório e o template do relatório já usam Ubuntu Server. Já registrado na seção 7 do template do relatório |
+| Disco de 10 GB em vez dos 8 GB do README | Para dar mais folga. O Ubuntu usa o disco com LVM e a instalação ocupou mais da metade de 8 GB. Com alocação dinâmica, o espaço não é ocupado de uma vez no PC. README e template já corrigidos para 10 GB |
+| Construir em duas fases (A: NAT, B: Rede Interna) | Na fase A a VM tem internet para instalar pacotes e é acessada por SSH. Na fase B ela entra na `cardeal-lan` com IP fixo, quando o `gw` do Pedro estiver pronto |
+| Porta `2223` do host para a `22` da VM | A 22 do convidado é o padrão do SSH. A 2223 no host evita conflito com a porta 22 do Windows, e deixa a 2222 livre para a VM `srv` |
+| Instalador em português | Sem impacto técnico; só muda o nome das opções e das mensagens |
+
+## 4. Dificuldades encontradas e soluções (item 3.i)
+
+| Problema | O que aconteceu | Solução |
+| :--- | :--- | :--- |
+| Instalador do Ubuntu 26.04 travou | Com 1024 MB de memória o instalador ficou em `connecting...` e depois mostrou `waiting for cloud-init...` e `generating crash report`, fechando a tela do instalador | Desligar a VM e aumentar a memória durante a instalação (esperado 2048 MB), esperando a tela do instalador aparecer antes de apertar teclas. A instalação concluiu depois disso |
+| Setas do teclado escritas na tela (`^[[B`, `^[[A`) | Teclas apertadas enquanto o instalador ainda carregava | Esperar o instalador ficar pronto antes de navegar |
+| Primeiro boot parecendo travado | Tela cheia de chaves SSH (cloud-init gerando as chaves do servidor) | Era normal. Esperar e apertar Enter para redesenhar o prompt de login |
+| Nome da caixa de instalação autônoma | Na versão instalada do VirtualBox a caixa se chama *Proceed with Unattended Installation* (o oposto do que estava escrito antes) | Deixar a caixa desmarcada |
+
+## 5. Pendências (próximos passos)
+
+- [ ] Desligar a VM (`sudo poweroff`), conferir a memória em Settings, System, e tentar 1024 MB. Se não funcionar, manter 2048 MB e registrar no relatório
+- [ ] Tirar o snapshot `ubuntu-instalado` com a VM desligada
+- [ ] Entrar por SSH pelo PowerShell: `ssh -p 2223 aluno@127.0.0.1`
+- [ ] **Verificar a versão do Dovecot que o Ubuntu 26.04 instala** (`dovecot --version` depois do `apt install`). Os arquivos de `email/` foram escritos para o Dovecot 2.3. Se a versão for a 2.4, a configuração tem outro formato e o `dovecot-cardeal.conf` precisa ser adaptado
+- [ ] Instalar e configurar Postfix e Dovecot (fase A), criar as contas `augusto` e `pedro` e testar o envio local
+- [ ] Salvar a configuração do Postfix: `postconf -n > email/main.cf`
+- [ ] Fase B: IP fixo `192.168.10.20`, Rede Interna `cardeal-lan`, teste pelo Thunderbird na VM `cliente` e captura `wireshark/email.pcapng`
+- [ ] Combinar com o Pedro a mesma versão da ISO do Ubuntu e como juntar as VMs no mesmo computador (exportar e importar como `.ova`), já que a rede interna só existe entre VMs do mesmo PC
+
+## 6. Divergências para atualizar no repositório
+
+- ~~Disco da VM `mail` como 8 GB no `README.md` e no template~~: corrigido para 10 GB.
+- Proposta inicial (PDF) cita Debian 12; a implementação usa Ubuntu Server 26.04.1 LTS. Justificativa registrada no template (seção 7).
+
+## 7. Referências
+
+- Mapa do trabalho (tarefas, protocolos, capturas e justificativas): https://claude.ai/artifact/T8imBV9vPwfK8PM631oS4P
+- Guia passo a passo `srv` e `mail` (escrito para Debian; as diferenças para Ubuntu estão em `email/PASSO_A_PASSO.md`): https://claude.ai/artifact/53NACejBProj5ikKDR8Cpb
