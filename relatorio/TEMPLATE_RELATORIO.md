@@ -17,7 +17,7 @@
 
 | VM | Sistema Operacional | RAM | Disco | Interfaces VirtualBox | Serviços |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `gw` | Ubuntu Server (sem GUI) | 512 MB | 8 GB | NAT (WAN) + Rede Interna (`cardeal-lan`) | Gateway/NAT (`nftables`), DHCP (`isc-dhcp-server`), DNS (`BIND9`) |
+| `gw` | Ubuntu Server (sem GUI) | 768 MB | 8 GB | NAT (WAN) + Rede Interna (`cardeal-lan`) | Gateway/NAT (`nftables`), DHCP (`isc-dhcp-server`), DNS (`BIND9`) |
 | `srv` | Ubuntu Server (sem GUI) | 1 GB | 10 GB | Rede Interna (`cardeal-lan`) | Apache (HTTP), Samba (SMB) |
 | `mail` | Ubuntu Server (sem GUI) | 1 GB | 10 GB | Rede Interna (`cardeal-lan`) | Postfix (SMTP), Dovecot (IMAP) |
 | `cliente` | Ubuntu (GUI) | 2 GB | 15 GB | Rede Interna (`cardeal-lan`) | Navegador, Thunderbird, Wireshark, testes |
@@ -81,6 +81,7 @@
 *(Expandir a partir da proposta inicial:)*
 - Ubuntu Server no lugar do Debian 12 citado na proposta inicial: o grupo tem maior conhecimento do Ubuntu.
 - Disco de 10 GB na `mail` (e não 8 GB): para dar mais folga de espaço.
+- 768 MB de memória na `gw` (e não 512 MB): com 512 MB o Ubuntu 26.04 dá kernel panic por falta de memória no boot.
 - Escolha do Ubuntu Server sem GUI nos servidores e distribuição em 3 VMs servidoras + 1 cliente GUI.
 - Agrupamento de Gateway + DHCP + DNS em `gw`, Web + Samba em `srv` e isolamento do E-mail em `mail`.
 - Uso do modo Rede Interna do VirtualBox para evitar conflito com DHCP nativo do hypervisor.
