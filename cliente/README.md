@@ -1,23 +1,30 @@
 # VM Cliente e Testes (`cliente`)
 
-- **VM:** `cliente` (Ubuntu com GUI — 2 GB RAM / 15 GB disco)
+- **VM:** `cliente` (Ubuntu 26.04 com Xfce, 2 GB RAM / 15 GB disco)
 - **Responsáveis:** Augusto e Pedro
-- **Rede:** Adapter 1 em Rede Interna (`cardeal-lan`), IP obtido dinamicamente via DHCP (`192.168.10.100–200`)
+- **Rede:** Adapter 1 em Rede Interna (`cardeal-lan`), IP obtido por DHCP (`192.168.10.100` a `.200`)
 
-## Ferramentas necessárias na VM
+## Programas usados na VM
 
-- Navegador web (para `http://www.cardeal.local` e sites externos)
-- Mozilla Thunderbird (para envio via SMTP e leitura via IMAP)
-- Wireshark (com permissão de captura na interface LAN)
-- Utilitários CLI: `dig` (`dnsutils`), `smbclient`, `isc-dhcp-client` (`dhclient`), `curl`, `iproute2`
+- Firefox (para `http://www.cardeal.local` e sites externos)
+- Thunderbird (envio por SMTP e leitura por IMAP, com as contas `augusto` e `pedro`)
+- Wireshark (o usuário precisa estar no grupo `wireshark` para capturar)
+- `dig`, `smbclient` e `curl`
 
-## Atenção ao domínio `.local` (mDNS)
+## Arquivos
 
-Distribuições Linux com `avahi-daemon` tentam resolver nomes `.local` via mDNS antes do DNS unicast. Caso ocorra falha de resolução no cliente:
-- Ajustar `/etc/nsswitch.conf` (priorizando `dns` antes de `mdns4_minimal` ou removendo `mdns4_minimal`) ou desativar `avahi-daemon`.
-- Documentar a configuração/script adotado nesta pasta e registrar no relatório final.
+| Arquivo | O que faz |
+| :--- | :--- |
+| `setup.sh` | instala os programas acima e coloca o usuário no grupo `wireshark` |
+| [`CHECKLIST_TESTES.md`](CHECKLIST_TESTES.md) | roteiro dos testes feitos no cliente |
 
-## O que colocar nesta pasta
+## Como aplicar
 
-- Eventual script de ajuste do cliente (`setup.sh` / backup do `nsswitch.conf`).
-- Acompanhamento de validação em [`CHECKLIST_TESTES.md`](CHECKLIST_TESTES.md).
+```bash
+cd cliente
+sudo ./setup.sh
+```
+
+## Domínio `.local` (mDNS)
+
+A proposta previa problema para resolver nomes `.local` no cliente por causa do mDNS (`avahi-daemon`). Nos testes não aconteceu: mesmo com `mdns4_minimal` no `/etc/nsswitch.conf`, o `www.cardeal.local` é resolvido pelo DNS da `gw`. Por isso o `setup.sh` não mexe no `nsswitch.conf`.
