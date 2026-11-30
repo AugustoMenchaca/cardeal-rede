@@ -111,11 +111,12 @@ Registro do que foi feito, decidido e encontrado de problema na implementação 
 | Problema | O que aconteceu | Solução |
 | :--- | :--- | :--- |
 | Site inacessível pelo Windows | Em NAT, só a porta 22 da `srv` estava redirecionada, e o nome `www.cardeal.local` ainda não tem DNS | Regra de NAT `8080` para `80` para ver a página em `http://127.0.0.1:8080`. O acesso final será pelo `cliente`, na `cardeal-lan` |
+| `srv` sem IP na Rede Interna | O IP fixo não subiu: `netplan apply` deu `Cannot find unique matching interface for enp0s3`. O `00-installer-config.yaml` herdado do clone prende a placa ao MAC da `mail` (`08:00:27:d6:b7:a4`), que não existe na `srv`. O `networkctl` mostrava a placa usando `zzzz-dracut-default.network` em vez do netplan | O `rede.sh` passou a mover também o `00-installer-config.yaml`. Depois disso a `srv` ficou com `192.168.10.10/24` e o Samba abriu a porta 445. Na `mail` não deu erro porque o MAC é o mesmo do arquivo |
 | Aviso `AH00558` no Apache | Falta um `ServerName` global | Sem efeito no funcionamento. O VirtualHost já tem o `ServerName` |
 
 ### 8.4 Pendências
 
 - [ ] Snapshot `srv-configurada-nat` com a VM desligada
-- [ ] Fase B: IP fixo e Rede Interna `cardeal-lan` na `mail` e na `srv`
+- [x] Fase B: IP fixo e Rede Interna `cardeal-lan` na `mail` (`192.168.10.20`) e na `srv` (`192.168.10.10`). `ping` entre as duas: 3 de 3 respostas, 0% de perda
 - [ ] Testes a partir do `cliente` (HTTP, `smbclient`, Thunderbird) quando `gw` e DNS do Pedro estiverem prontos
 - [ ] Capturas `wireshark/http.pcapng` e `wireshark/email.pcapng`

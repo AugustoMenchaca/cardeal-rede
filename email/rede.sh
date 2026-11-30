@@ -15,10 +15,12 @@ cd "$(dirname "$0")"
 
 sed -i 's/\r$//' 01-mail.yaml
 
-# tira o arquivo padrao do instalador e usa o nosso
-if [ -f /etc/netplan/50-cloud-init.yaml ]; then
-    mv /etc/netplan/50-cloud-init.yaml /root/50-cloud-init.yaml.orig
-fi
+# tira os arquivos padrao do instalador e usa o nosso
+for arquivo in 00-installer-config.yaml 50-cloud-init.yaml; do
+    if [ -f /etc/netplan/$arquivo ]; then
+        mv /etc/netplan/$arquivo /root/$arquivo.orig
+    fi
+done
 
 # impede o cloud-init de recriar a configuracao de rede no boot
 if [ -d /etc/cloud/cloud.cfg.d ]; then
@@ -30,4 +32,4 @@ install -m 600 01-mail.yaml /etc/netplan/01-mail.yaml
 netplan generate
 
 echo
-echo "Pronto. Agora: sudo poweroff e trocar a rede da VM no VirtualBox."
+ls -l /etc/netplan
