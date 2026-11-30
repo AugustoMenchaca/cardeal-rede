@@ -4,7 +4,7 @@
 - **Responsável:** Pedro (`@pedroizk`)
 - **Serviço:** `isc-dhcp-server` (UDP portas 67/68)
 
-## Parâmetros previstos
+## Parâmetros
 
 - **Sub-rede:** `192.168.10.0` / máscara `255.255.255.0`
 - **Faixa dinâmica:** `192.168.10.100` a `192.168.10.200` (excluindo `.1` e a faixa `.2–.49` reservada a servidores)
@@ -22,11 +22,12 @@
 
 ## Como aplicar
 
-Rodar depois do [`gateway/setup.sh`](../gateway/README.md), com a `enp0s8` já configurada em `192.168.10.1`.
+Rodar depois do [`gateway/setup.sh`](../gateway/README.md), com a placa da LAN já configurada em `192.168.10.1`.
 
 ```bash
 cd dhcp
-sudo ./setup.sh
+sudo ./setup.sh                # Windows (LAN = enp0s8)
+sudo LAN=enp0s9 ./setup.sh     # Mac ARM
 ```
 
 ## Como testar
