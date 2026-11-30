@@ -75,17 +75,12 @@ Registro do que foi feito, decidido e encontrado de problema na implementação 
 - ~~Disco da VM `mail` como 8 GB no `README.md` e no template~~: corrigido para 10 GB.
 - Proposta inicial (PDF) cita Debian 12; a implementação usa Ubuntu Server 26.04.1 LTS. Justificativa registrada no template (seção 7).
 
-## 7. Referências
-
-- Mapa do trabalho (tarefas, protocolos, capturas e justificativas): https://claude.ai/artifact/T8imBV9vPwfK8PM631oS4P
-- Guia passo a passo `srv` e `mail` (escrito para Debian; as diferenças para Ubuntu estão em `email/PASSO_A_PASSO.md`): https://claude.ai/artifact/53NACejBProj5ikKDR8Cpb
-
-## 8. VM `srv` (Apache e Samba), fase A
+## 7. VM `srv` (Apache e Samba), fase A
 
 - **Data:** 30/11/2026
 - **Estado ao fim do dia:** Apache e Samba instalados, configurados e testados na `srv` ainda em NAT. A `mail` também está com Postfix e Dovecot funcionando.
 
-### 8.1 Configuração (item 3.b)
+### 7.1 Configuração (item 3.b)
 
 | Item | Valor |
 | :--- | :--- |
@@ -97,7 +92,7 @@ Registro do que foi feito, decidido e encontrado de problema na implementação 
 | Rede final (fase B) | Rede Interna `cardeal-lan`, IP fixo `192.168.10.10/24` |
 | Serviços | Apache 2.4 (HTTP, TCP 80) e Samba 4.23 (SMB, TCP 445) |
 
-### 8.2 Decisões e motivos (item 3.h)
+### 7.2 Decisões e motivos (item 3.h)
 
 | Decisão | Motivo |
 | :--- | :--- |
@@ -107,7 +102,7 @@ Registro do que foi feito, decidido e encontrado de problema na implementação 
 | Apache sem TLS | Texto claro, para o `GET` aparecer legível no Wireshark |
 | Site padrão do Apache desativado (`000-default`) | O único site servido é o da Cardeal, em `www.cardeal.local` |
 
-### 8.3 Dificuldades (item 3.i)
+### 7.3 Dificuldades (item 3.i)
 
 | Problema | O que aconteceu | Solução |
 | :--- | :--- | :--- |
@@ -116,7 +111,7 @@ Registro do que foi feito, decidido e encontrado de problema na implementação 
 | `scp` com `Permission denied` | Ao copiar `email/` de novo, os arquivos que já existiam foram sobrescritos, mas os novos (`01-mail.yaml`, `rede.sh`) não foram criados, e o `main.cf` falhou por ser do `root` (gravado pelo `setup.sh` com `sudo`). A pasta copiada do Windows ficou sem permissão de escrita | Apagar a pasta na VM (`sudo rm -rf ~/email`) antes de copiar de novo |
 | Aviso `AH00558` no Apache | Falta um `ServerName` global | Sem efeito no funcionamento. O VirtualHost já tem o `ServerName` |
 
-### 8.4 Pendências
+### 7.4 Pendências
 
 - [x] Snapshot `srv-configurada-nat` tirado antes da fase B
 - [x] Reboot da `srv`: IP fixo e serviços voltam sozinhos (`192.168.10.10`, portas 80 e 445)
