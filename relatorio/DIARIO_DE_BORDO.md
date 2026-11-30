@@ -78,3 +78,44 @@ Registro do que foi feito, decidido e encontrado de problema na implementação 
 
 - Mapa do trabalho (tarefas, protocolos, capturas e justificativas): https://claude.ai/artifact/T8imBV9vPwfK8PM631oS4P
 - Guia passo a passo `srv` e `mail` (escrito para Debian; as diferenças para Ubuntu estão em `email/PASSO_A_PASSO.md`): https://claude.ai/artifact/53NACejBProj5ikKDR8Cpb
+
+## 8. VM `srv` (Apache e Samba), fase A
+
+- **Data:** 30/11/2026
+- **Estado ao fim do dia:** Apache e Samba instalados, configurados e testados na `srv` ainda em NAT. A `mail` também está com Postfix e Dovecot funcionando.
+
+### 8.1 Configuração (item 3.b)
+
+| Item | Valor |
+| :--- | :--- |
+| Nome da VM e hostname | `srv` |
+| Como foi criada | Clone completo do snapshot `ubuntu-instalado` da `mail`, com novos endereços MAC |
+| Sistema operacional | Ubuntu Server 26.04.1 LTS (sem interface gráfica) |
+| Recursos | 1 GB de RAM, disco de 10 GB (herdados da `mail`) |
+| Rede atual (fase A) | Adaptador 1 em NAT, SSH pela porta `2222` do host para a `22` da VM |
+| Rede final (fase B) | Rede Interna `cardeal-lan`, IP fixo `192.168.10.10/24` |
+| Serviços | Apache 2.4 (HTTP, TCP 80) e Samba 4.23 (SMB, TCP 445) |
+
+### 8.2 Decisões e motivos (item 3.h)
+
+| Decisão | Motivo |
+| :--- | :--- |
+| Clonar a `mail` em vez de reinstalar o Ubuntu | A base limpa (`ubuntu-instalado`) já estava pronta. Evita repetir a instalação e o travamento do instalador com 1024 MB |
+| Trocar `machine-id` e chaves SSH depois do clone | Sem isso as duas VMs teriam a mesma identidade |
+| Dois compartilhamentos Samba (`producao` e `projetos`) com acesso por grupo | Atende o requisito de usuários e grupos. `augusto` acessa os dois e `pedro` só `projetos`, o que permite mostrar o acesso negado no teste |
+| Apache sem TLS | Texto claro, para o `GET` aparecer legível no Wireshark |
+| Site padrão do Apache desativado (`000-default`) | O único site servido é o da Cardeal, em `www.cardeal.local` |
+
+### 8.3 Dificuldades (item 3.i)
+
+| Problema | O que aconteceu | Solução |
+| :--- | :--- | :--- |
+| Site inacessível pelo Windows | Em NAT, só a porta 22 da `srv` estava redirecionada, e o nome `www.cardeal.local` ainda não tem DNS | Regra de NAT `8080` para `80` para ver a página em `http://127.0.0.1:8080`. O acesso final será pelo `cliente`, na `cardeal-lan` |
+| Aviso `AH00558` no Apache | Falta um `ServerName` global | Sem efeito no funcionamento. O VirtualHost já tem o `ServerName` |
+
+### 8.4 Pendências
+
+- [ ] Snapshot `srv-configurada-nat` com a VM desligada
+- [ ] Fase B: IP fixo e Rede Interna `cardeal-lan` na `mail` e na `srv`
+- [ ] Testes a partir do `cliente` (HTTP, `smbclient`, Thunderbird) quando `gw` e DNS do Pedro estiverem prontos
+- [ ] Capturas `wireshark/http.pcapng` e `wireshark/email.pcapng`
