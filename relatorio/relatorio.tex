@@ -109,7 +109,7 @@ A \code{gw} tem duas placas de rede. A primeira fica em modo NAT do VirtualBox e
 \end{tabularx}
 \end{center}
 
-As VMs \code{srv} e \code{mail} foram montadas primeiro em um PC com Windows e a \code{gw} em um Mac. Como a Rede Interna do VirtualBox só existe entre VMs do mesmo computador, a montagem final foi feita toda no Mac (processador ARM, VirtualBox 7.2), usando a imagem do Ubuntu Server 26.04.1 LTS para arm64 e os mesmos scripts do repositório. Todas as VMs têm o usuário \code{aluno} para administração.
+O trabalho foi dividido por VM. O Augusto configurou a \code{srv} e a \code{mail} em um PC com Windows (x86-64). O Pedro configurou a \code{gw} em um Mac com processador ARM, além da VM \code{cliente}, dos testes, das capturas e da topologia. Como a Rede Interna do VirtualBox só existe entre VMs do mesmo computador, a montagem final das quatro VMs foi feita no Mac (VirtualBox 7.2), com a imagem do Ubuntu Server 26.04.1 LTS para arm64 e os mesmos scripts do repositório. Todas as VMs têm o usuário \code{aluno} para administração.
 
 Cada serviço tem uma pasta no repositório (\url{https://github.com/AugustoMenchaca/cardeal-rede}) com os arquivos de configuração e um \code{setup.sh} que instala o pacote, copia os arquivos, testa a sintaxe e reinicia o serviço.
 
@@ -400,37 +400,36 @@ A mesma captura mostra o IMAP, na porta 143 (filtro \code{imap}). No começo o T
 % ---------------------------------------------------------------------------
 \section{Justificativas das decisões}
 
-\begin{itemize}
-  \item \textbf{Três VMs servidoras e uma cliente.} DHCP e DNS ficaram junto com o gateway porque todo cliente precisa deles assim que entra na rede, como acontece em um roteador comum. Web e Samba ficaram juntos por serem serviços simples e voltados ao usuário. O e-mail ficou separado porque envolve dois programas e contas de usuário, e separado fica mais fácil de configurar e de ver o tráfego. O cliente não conta entre as três VMs mínimas, pois serve só para os testes.
-  \item \textbf{Serviços acessíveis só pela LAN.} A problemática fala em atender também a demanda externa, mas todos os requisitos listados são internos (o e-mail, por exemplo, é descrito como serviço interno). Por isso os serviços respondem apenas na rede interna, e a ligação com a rede externa é a saída dos funcionários para a internet pelo gateway.
-  \item \textbf{Ubuntu Server no lugar do Debian 12 da proposta.} O grupo tem mais prática com o Ubuntu. Os servidores não têm interface gráfica para gastar menos memória.
-  \item \textbf{Rede Interna do VirtualBox.} Nesse modo o VirtualBox não roda DHCP próprio, então não há conflito com o nosso servidor, e as VMs só saem para a internet pela \code{gw}.
-  \item \textbf{Rede \code{192.168.10.0/24}.} Não coincide com a rede do NAT do VirtualBox (\code{10.0.2.0/24}) nem com as redes de casa mais comuns (\code{192.168.0.0/24} e \code{192.168.1.0/24}).
-  \item \textbf{Faixa do DHCP de .100 a .200.} Deixa os endereços baixos para os servidores, que usam IP fixo.
-  \item \textbf{\code{www} e \code{arquivos} como CNAME de \code{srv}.} Se o servidor mudar de endereço, só um registro A precisa ser alterado.
-  \item \textbf{Serviços sem criptografia (HTTP, SMTP e IMAP).} Não seria adequado em uma empresa real, mas permite ler os protocolos no Wireshark, que é o objetivo do trabalho.
-  \item \textbf{Samba com dois compartilhamentos e acesso por grupo.} Mostra o controle de acesso: o mesmo usuário entra em um compartilhamento e é negado no outro.
-  \item \textbf{768 MB de memória na \code{gw}} (a proposta previa 512 MB) e \textbf{10 GB de disco na \code{mail}} (previa 8 GB). Os motivos estão na seção~\ref{sec:dificuldades}.
-\end{itemize}
+A distribuição dos serviços entre as VMs seguiu o que a proposta previa. DHCP e DNS ficaram na \code{gw} porque todo cliente precisa deles assim que entra na rede, como acontece em um roteador doméstico. Web e Samba ficaram juntos na \code{srv} por serem serviços simples e voltados ao usuário. O e-mail ganhou uma VM própria porque envolve dois programas e contas de usuário, e isolado fica mais fácil de configurar e de acompanhar no Wireshark. A VM \code{cliente} não conta entre as três VMs mínimas pedidas no enunciado, já que serve apenas para os testes.
+
+A problemática fala em atender também a demanda externa, mas todos os requisitos listados são internos (o e-mail, por exemplo, é descrito como serviço interno). Por isso os serviços respondem apenas na rede interna, e a ligação com a rede externa se resume à saída dos funcionários para a internet pelo gateway.
+
+Nos servidores foi usado o Ubuntu Server, e não o Debian 12 previsto na proposta, pela maior familiaridade com o Ubuntu e por ele ter versão LTS recente tanto para x86-64 quanto para ARM, as duas arquiteturas usadas no desenvolvimento. Os servidores não têm interface gráfica, para gastar menos memória.
+
+As VMs ficam no modo Rede Interna do VirtualBox, no qual o VirtualBox não roda DHCP próprio. Assim não há conflito com o servidor DHCP da \code{gw}, e a única saída para a internet passa pela \code{gw}. A rede \code{192.168.10.0/24} foi escolhida por não coincidir com a rede do NAT do VirtualBox (\code{10.0.2.0/24}) nem com as redes domésticas mais comuns (\code{192.168.0.0/24} e \code{192.168.1.0/24}). A faixa do DHCP vai de \code{.100} a \code{.200} para deixar os endereços baixos aos servidores, que usam IP fixo. Os nomes \code{www} e \code{arquivos} são CNAME de \code{srv}: se o servidor mudar de endereço, só um registro A precisa ser alterado.
+
+HTTP, SMTP e IMAP funcionam sem criptografia. Isso não seria adequado em uma empresa real, mas permite ler os protocolos no Wireshark, que é o objetivo do trabalho. No Samba, os dois compartilhamentos com acesso por grupo servem para mostrar o controle de acesso, já que o mesmo usuário entra em um compartilhamento e é negado no outro.
+
+Em relação à proposta, a \code{gw} ficou com 768 MB de memória em vez de 512 MB, e a \code{mail} com 10 GB de disco em vez de 8 GB. Os motivos estão na seção~\ref{sec:dificuldades}.
 
 % ---------------------------------------------------------------------------
 \section{Dificuldades encontradas e soluções}
 \label{sec:dificuldades}
 
 \begin{itemize}
-  \item \textbf{Instalador do Ubuntu travando com 1 GB.} Na instalação pela ISO o instalador do Ubuntu 26.04 travava com 1024 MB de memória. Foi preciso aumentar a memória durante a instalação e voltar para 1 GB depois.
+  \item \textbf{Instalador do Ubuntu travando com 1 GB.} Ao instalar a \code{mail} pela ISO no PC com Windows, o instalador do Ubuntu 26.04 travava com 1024 MB de memória. Foi preciso aumentar a memória durante a instalação e voltar para 1 GB depois.
   \item \textbf{\code{gw} não ligava com 512 MB.} Com 512 MB o Ubuntu 26.04 dava \emph{kernel panic} por falta de memória no boot. Com 768 MB a VM liga e sobra memória com os três serviços rodando.
   \item \textbf{Disco da \code{mail} com 8 GB ficaria apertado.} A instalação do Ubuntu, que usa LVM, ocupou mais da metade dos 8 GB previstos. O disco foi criado com 10 GB para dar mais folga. Como a alocação é dinâmica, o espaço só é ocupado no computador conforme o uso.
-  \item \textbf{VMs em computadores diferentes.} Um integrante usa Windows e o outro um Mac com processador ARM, e uma VM exportada de um não roda no outro. A solução foi manter tudo em scripts no git e montar as quatro VMs em um só computador, rodando os mesmos scripts.
-  \item \textbf{Nome das placas de rede.} No VirtualBox do Windows as placas aparecem como \code{enp0s3} e \code{enp0s8}, e no Mac ARM como \code{enp0s8} e \code{enp0s9}. Os scripts da \code{gw} passaram a receber os nomes pelas variáveis \code{WAN} e \code{LAN}. Na \code{srv} e na \code{mail}, que têm uma placa só, o nome foi trocado direto no arquivo de rede (\code{enp0s3} no Windows e \code{enp0s8} no Mac).
+  \item \textbf{Computadores com arquiteturas diferentes.} O desenvolvimento usou um PC com Windows (x86-64) e um Mac com processador ARM, e uma VM exportada de um não roda no outro. Como toda a configuração ficou em scripts no git, as quatro VMs foram montadas de novo no Mac, rodando os mesmos scripts.
+  \item \textbf{Nome das placas de rede.} No VirtualBox do Windows as placas aparecem como \code{enp0s3} e \code{enp0s8}, e no do Mac ARM como \code{enp0s8} e \code{enp0s9}. Os scripts da \code{gw} passaram a receber os nomes pelas variáveis \code{WAN} e \code{LAN}. Na \code{srv} e na \code{mail}, que têm uma placa só, o nome foi trocado direto no arquivo de rede (\code{enp0s3} no Windows e \code{enp0s8} no Mac).
   \item \textbf{VM clonada sem endereço IP.} No PC com Windows, a \code{srv} foi criada como clone da \code{mail}, com um novo endereço MAC. Na Rede Interna o IP fixo não subia, e o \code{netplan apply} mostrava \code{Cannot find unique matching interface for enp0s3}. O arquivo \code{00-installer-config.yaml}, gravado pelo instalador do Ubuntu, prendia a placa ao endereço MAC da \code{mail}, que não existe na \code{srv}. O \code{rede.sh} passou a tirar esse arquivo antes de instalar o \code{01-srv.yaml}, e a \code{srv} subiu com \code{192.168.10.10}.
-  \item \textbf{Dovecot 2.4.} O Ubuntu 26.04 instala o Dovecot 2.4, que mudou o formato da configuração em relação ao 2.3 (por exemplo \code{mail\_driver} e \code{mail\_path} no lugar de \code{mail\_location}). O arquivo \code{dovecot-cardeal.conf} foi escrito para a versão nova.
+  \item \textbf{Dovecot 2.4.} O Ubuntu 26.04 instala o Dovecot 2.4, que mudou o formato da configuração em relação ao 2.3 (por exemplo \code{mail\_driver} e \code{mail\_path} no lugar de \code{mail\_location}). O \code{dovecot-cardeal.conf} foi escrito já para a versão nova.
   \item \textbf{Caixa de entrada do IMAP.} O login no IMAP funcionava, mas abrir a caixa de entrada dava erro de permissão, porque o padrão do Ubuntu aponta a INBOX para \code{/var/mail} e o Postfix entrega em \code{\textasciitilde/Maildir}. Foi resolvido com \code{mail\_inbox\_path = \textasciitilde/Maildir}.
   \item \textbf{Domínio do Postfix.} A instalação gravou o domínio como \code{mailcardeal.local}. O \code{setup.sh} corrige com \code{postconf -e}.
-  \item \textbf{Domínio \code{.local} e mDNS.} A proposta previa problema para resolver nomes \code{.local} no cliente, por causa do mDNS. Nos testes isso não aconteceu: mesmo com o \code{mdns4\_minimal} no \code{/etc/nsswitch.conf}, o \code{www.cardeal.local} foi resolvido pelo DNS, porque o mDNS só trata nomes com um nível antes do \code{.local} (como \code{cliente.local}). O \code{dig} apenas mostra um aviso de que \code{.local} é reservado para mDNS.
+  \item \textbf{Domínio \code{.local} e mDNS.} A proposta previa problema para resolver nomes \code{.local} no cliente, por causa do mDNS. Nos testes no \code{cliente} isso não aconteceu: mesmo com o \code{mdns4\_minimal} no \code{/etc/nsswitch.conf}, o \code{www.cardeal.local} foi resolvido pelo DNS, porque o mDNS só trata nomes com um nível antes do \code{.local} (como \code{cliente.local}). O \code{dig} apenas mostra um aviso de que \code{.local} é reservado para mDNS.
   \item \textbf{\code{dig} mostrando \code{127.0.0.53}.} No Ubuntu o \code{dig} mostra como servidor o \code{127.0.0.53}, que é o resolvedor local (systemd-resolved) repassando a consulta. Na captura o pacote aparece indo para \code{192.168.10.1}, e com \code{dig @192.168.10.1} o servidor aparece direto.
   \item \textbf{Renovação do DHCP.} A ideia era usar \code{dhclient -r} e \code{dhclient}, mas no Ubuntu 26.04 quem cuida do DHCP é o systemd-networkd. O comando \code{networkctl reconfigure} solta o endereço e pede de novo, gerando as mensagens Release, Discover, Offer, Request e ACK.
-  \item \textbf{IMAP ilegível na primeira captura.} O Thunderbird ativa a compressão do IMAP (\code{COMPRESS=DEFLATE}) quando o servidor oferece, e os comandos apareciam embaralhados no Wireshark. A compressão foi desligada no editor de configurações do Thunderbird (opção \code{use\_compress\_deflate}) e a captura foi refeita.
+  \item \textbf{IMAP ilegível na primeira captura.} Na primeira captura do e-mail, os comandos do IMAP apareciam embaralhados no Wireshark, porque o Thunderbird ativa a compressão (\code{COMPRESS=DEFLATE}) quando o servidor oferece. A compressão foi desligada no editor de configurações do Thunderbird (opção \code{use\_compress\_deflate}) e a captura foi refeita.
   \item \textbf{Tráfego a mais do Firefox.} Ao digitar o endereço, o Firefox consultava sugestões de busca na internet, o que enchia a captura do HTTP. As sugestões foram desligadas antes de capturar de novo.
 \end{itemize}
 
