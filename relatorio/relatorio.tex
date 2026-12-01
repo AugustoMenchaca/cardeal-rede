@@ -1,0 +1,442 @@
+% Relatorio final do trabalho de Redes de Computadores (Cardeal Ltda).
+% Compilar de dentro da pasta relatorio/:  pdflatex relatorio.tex  (duas vezes, por causa do sumario)
+
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[brazilian]{babel}
+\usepackage[a4paper,margin=2.5cm]{geometry}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{caption}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+
+\lstset{
+  basicstyle=\ttfamily\small,
+  columns=fullflexible,
+  keepspaces=true,
+  breaklines=true,
+  upquote=true,
+  frame=single,
+  framerule=0.4pt,
+  rulecolor=\color{gray!60},
+  xleftmargin=0.5em,
+  xrightmargin=0.5em,
+  aboveskip=0.8em,
+  belowskip=0.8em
+}
+
+\newcommand{\code}[1]{\texttt{#1}}
+\captionsetup{font=small,labelfont=bf}
+\setlist{itemsep=0.3em}
+\renewcommand{\arraystretch}{1.2}
+\setlength{\emergencystretch}{3em}
+% codigo em \texttt nao quebra no meio; folga maior evita linha passando da margem
+\tolerance=2000
+
+\begin{document}
+
+% a capa nao recebe ancora de pagina, senao o hyperref acha duas "pagina 1"
+\hypersetup{pageanchor=false}
+\begin{titlepage}
+  \centering
+  {\large UNIVERSIDADE FEDERAL DE PELOTAS\par}
+  \vspace{0.3em}
+  Centro de Desenvolvimento Tecnológico\par
+  Ciência da Computação\par
+  Redes de Computadores\par
+  \vspace{6cm}
+  {\LARGE\bfseries Projeto de Infraestrutura de Rede\\[0.3em] da Empresa Cardeal Ltda\par}
+  \vspace{1em}
+  {\Large Relatório final\par}
+  \vspace{3cm}
+  {\large Augusto Menchaca\\ Pedro Izkovitz\par}
+  \vspace{2cm}
+  Repositório: \url{https://github.com/AugustoMenchaca/cardeal-rede}\par
+  \vfill
+  Pelotas, novembro de 2026
+\end{titlepage}
+\hypersetup{pageanchor=true}
+
+\tableofcontents
+\newpage
+
+% ---------------------------------------------------------------------------
+\section{Descrição da infraestrutura e topologia}
+
+O trabalho implementa a rede local da empresa fictícia Cardeal Ltda, com o domínio \code{cardeal.local}. Os funcionários conseguem trocar e-mails entre si, acessar a página da empresa, acessar arquivos compartilhados e navegar na internet.
+
+A rede foi montada no VirtualBox com quatro máquinas virtuais. Três são servidores e uma é o cliente usado nos testes:
+
+\begin{itemize}
+  \item \code{gw}: gateway com NAT, servidor DHCP e servidor DNS;
+  \item \code{srv}: servidor web (Apache) e servidor de arquivos (Samba);
+  \item \code{mail}: servidor de e-mail (Postfix para SMTP e Dovecot para IMAP);
+  \item \code{cliente}: máquina com interface gráfica, com navegador, Thunderbird e Wireshark.
+\end{itemize}
+
+A \code{gw} tem duas placas de rede. A primeira fica em modo NAT do VirtualBox e faz o papel da WAN. A segunda fica em modo Rede Interna, com o nome \code{cardeal-lan}, e forma a LAN. As outras três VMs têm só uma placa, ligada na \code{cardeal-lan}, então todo o tráfego delas para fora passa pela \code{gw}.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.85\textwidth]{../topologia/topologia.png}
+  \caption{Topologia da rede}
+  \label{fig:topologia}
+\end{figure}
+
+% ---------------------------------------------------------------------------
+\section{Configuração das máquinas virtuais}
+
+\begin{center}
+\small
+\begin{tabularx}{\textwidth}{@{}l l l l X X@{}}
+  \toprule
+  \textbf{VM} & \textbf{Sistema} & \textbf{Memória} & \textbf{Disco} & \textbf{Placas de rede} & \textbf{Serviços} \\
+  \midrule
+  \code{gw}      & Ubuntu Server 26.04.1   & 768 MB & 8 GB  & NAT e Rede Interna & nftables, isc-dhcp-server, BIND9 \\
+  \code{srv}     & Ubuntu Server 26.04.1   & 1 GB   & 10 GB & Rede Interna       & Apache, Samba \\
+  \code{mail}    & Ubuntu Server 26.04.1   & 1 GB   & 10 GB & Rede Interna       & Postfix, Dovecot \\
+  \code{cliente} & Ubuntu 26.04.1 com Xfce & 2 GB   & 15 GB & Rede Interna       & Firefox, Thunderbird, Wireshark \\
+  \bottomrule
+\end{tabularx}
+\end{center}
+
+As VMs \code{srv} e \code{mail} foram montadas primeiro em um PC com Windows e a \code{gw} em um Mac. Como a Rede Interna do VirtualBox só existe entre VMs do mesmo computador, a montagem final foi feita toda no Mac (processador ARM, VirtualBox 7.2), usando a imagem do Ubuntu Server 26.04.1 LTS para arm64 e os mesmos scripts do repositório. Todas as VMs têm o usuário \code{aluno} para administração.
+
+Cada serviço tem uma pasta no repositório (\url{https://github.com/AugustoMenchaca/cardeal-rede}) com os arquivos de configuração e um \code{setup.sh} que instala o pacote, copia os arquivos, testa a sintaxe e reinicia o serviço.
+
+\paragraph{gw} (pastas \code{gateway/}, \code{dhcp/} e \code{dns/})
+
+\begin{itemize}
+  \item Rede (\code{01-gw.yaml}): placa da WAN por DHCP e placa da LAN com IP fixo \code{192.168.10.1/24}.
+  \item Roteamento (\code{99-ip-forward.conf}): \code{net.ipv4.ip\_forward = 1}.
+  \item NAT (\code{nftables.conf}): regra de \code{masquerade} para o que sai da rede \code{192.168.10.0/24} pela WAN. No encaminhamento só é aceito o tráfego da LAN para a WAN e as respostas das conexões já abertas.
+  \item DHCP (\code{dhcpd.conf}): faixa de \code{192.168.10.100} a \code{192.168.10.200}, máscara \code{255.255.255.0}, gateway e DNS \code{192.168.10.1}, domínio \code{cardeal.local}. O serviço escuta só na placa da LAN.
+  \item DNS (\code{named.conf.options}, \code{named.conf.local}, \code{db.cardeal.local}, \code{db.192.168.10}): zona direta \code{cardeal.local}, zona reversa \code{10.168.192.in-addr.arpa} e encaminhamento dos nomes externos para o DNS do NAT do VirtualBox (\code{10.0.2.3}).
+\end{itemize}
+
+\paragraph{srv} (pastas \code{web/} e \code{samba/})
+
+\begin{itemize}
+  \item Rede (\code{01-srv.yaml}): IP fixo \code{192.168.10.10/24}, gateway e DNS \code{192.168.10.1}.
+  \item Apache: VirtualHost \code{www.cardeal.local} na porta 80, com a página em \code{/var/www/cardeal}.
+  \item Samba: compartilhamentos \code{producao} e \code{projetos}, com acesso por grupo. O usuário \code{augusto} acessa os dois e o usuário \code{pedro} só o \code{projetos}.
+\end{itemize}
+
+\paragraph{mail} (pasta \code{email/})
+
+\begin{itemize}
+  \item Rede (\code{01-mail.yaml}): IP fixo \code{192.168.10.20/24}, gateway e DNS \code{192.168.10.1}.
+  \item Postfix: \code{myhostname = mail.cardeal.local}, \code{mydomain = cardeal.local}, entrega em \code{Maildir} e aceita envio da rede \code{192.168.10.0/24}.
+  \item Dovecot: IMAP na porta 143, sem TLS, lendo o mesmo \code{Maildir}.
+  \item Contas: \code{augusto@cardeal.local} e \code{pedro@cardeal.local} (usuários do próprio Linux).
+\end{itemize}
+
+\paragraph{cliente} (pasta \code{cliente/})
+
+\begin{itemize}
+  \item Rede por DHCP. O \code{setup.sh} instala Wireshark, \code{dig}, \code{smbclient}, \code{curl}, Firefox e Thunderbird.
+  \item No Thunderbird foram configuradas as duas contas, com IMAP em \code{mail.cardeal.local:143} e SMTP em \code{mail.cardeal.local:25}, sem criptografia.
+\end{itemize}
+
+% ---------------------------------------------------------------------------
+\section{Endereçamento IP}
+
+\begin{center}
+\begin{tabular}{@{}l l@{}}
+  \toprule
+  \textbf{Item} & \textbf{Endereço} \\
+  \midrule
+  Rede interna \code{cardeal-lan}        & \code{192.168.10.0/24} (máscara \code{255.255.255.0}) \\
+  \code{gw} (gateway, DHCP e DNS)        & \code{192.168.10.1} \\
+  \code{srv} (\code{www} e \code{arquivos}) & \code{192.168.10.10} \\
+  \code{mail}                            & \code{192.168.10.20} \\
+  Reservado para servidores              & \code{192.168.10.2} a \code{192.168.10.49} \\
+  Faixa dinâmica do DHCP                 & \code{192.168.10.100} a \code{192.168.10.200} \\
+  WAN da \code{gw} (NAT do VirtualBox)   & \code{10.0.2.15/24} \\
+  \bottomrule
+\end{tabular}
+\end{center}
+
+Registros da zona \code{cardeal.local}:
+
+\begin{center}
+\begin{tabular}{@{}l l l@{}}
+  \toprule
+  \textbf{Nome} & \textbf{Tipo} & \textbf{Valor} \\
+  \midrule
+  \code{cardeal.local} & NS    & \code{gw.cardeal.local} \\
+  \code{cardeal.local} & MX    & \code{10 mail.cardeal.local} \\
+  \code{gw}            & A     & \code{192.168.10.1} \\
+  \code{srv}           & A     & \code{192.168.10.10} \\
+  \code{mail}          & A     & \code{192.168.10.20} \\
+  \code{www}           & CNAME & \code{srv} \\
+  \code{arquivos}      & CNAME & \code{srv} \\
+  \bottomrule
+\end{tabular}
+\end{center}
+
+A zona reversa tem os registros PTR de \code{.1}, \code{.10} e \code{.20}.
+
+% ---------------------------------------------------------------------------
+\section{Testes realizados}
+
+Os testes foram feitos na VM \code{cliente}, seguindo o roteiro de \code{cliente/CHECKLIST\_TESTES.md}.
+
+\paragraph{DHCP.} O cliente recebeu endereço da faixa dinâmica, a rota padrão e o DNS:
+
+\begin{lstlisting}
+$ ip -br addr show enp0s8
+enp0s8  UP  192.168.10.100/24
+$ ip route
+default via 192.168.10.1 dev enp0s8 proto dhcp src 192.168.10.100
+$ resolvectl status enp0s8
+       DNS Servers: 192.168.10.1
+        DNS Domain: cardeal.local
+\end{lstlisting}
+
+\paragraph{DNS.} Resolução direta, MX, reversa e de nome externo:
+
+\begin{lstlisting}
+$ dig +noall +answer www.cardeal.local mail.cardeal.local
+www.cardeal.local.   86400 IN CNAME srv.cardeal.local.
+srv.cardeal.local.   86400 IN A     192.168.10.10
+mail.cardeal.local.  86400 IN A     192.168.10.20
+$ dig +noall +answer cardeal.local MX
+cardeal.local.       86400 IN MX    10 mail.cardeal.local.
+$ dig +noall +answer -x 192.168.10.20
+20.10.168.192.in-addr.arpa. 86400 IN PTR mail.cardeal.local.
+$ dig +noall +answer example.com
+example.com.         233   IN A     172.66.147.243
+\end{lstlisting}
+
+\paragraph{Internet pelo gateway.} O cliente alcança endereços e sites externos, e na placa WAN da \code{gw} (no Mac é a \code{enp0s8}) o pacote aparece com o IP de origem já trocado pelo NAT (\code{10.0.2.15} no lugar de \code{192.168.10.100}):
+
+\begin{lstlisting}
+cliente$ ping -c 3 8.8.8.8
+3 packets transmitted, 3 received, 0% packet loss
+cliente$ curl -sI https://www.ufpel.edu.br
+HTTP/1.1 301 Moved Permanently
+gw$ sudo tcpdump -ni enp0s8 icmp
+IP 10.0.2.15 > 8.8.8.8: ICMP echo request, id 15830, seq 1
+IP 8.8.8.8 > 10.0.2.15: ICMP echo reply, id 15830, seq 1
+\end{lstlisting}
+
+Depois de reiniciar a \code{gw}, o \code{ip\_forward}, o \code{nftables}, o \code{isc-dhcp-server} e o \code{named} continuaram ativos.
+
+\paragraph{Servidor web.} A página abre em \code{http://www.cardeal.local} no Firefox (Figura~\ref{fig:web}) e o \code{curl} retorna 200:
+
+\begin{lstlisting}
+$ curl -sI http://www.cardeal.local/
+HTTP/1.1 200 OK
+Server: Apache/2.4.66 (Ubuntu)
+\end{lstlisting}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.8\textwidth]{imagens/pagina-web.png}
+  \caption{Página da empresa aberta no cliente}
+  \label{fig:web}
+\end{figure}
+
+\paragraph{Servidor de arquivos.} Listagem, envio e leitura de arquivo com o \code{smbclient}, e o acesso negado para quem não é do grupo:
+
+\begin{lstlisting}
+$ smbclient -L //arquivos.cardeal.local -U augusto
+    producao   Disk   Controle de producao
+    projetos   Disk   Gerenciamento de projetos
+$ smbclient //arquivos.cardeal.local/projetos -U pedro \
+    -c "put relatorio-producao.txt; ls; get relatorio-producao.txt copia.txt"
+putting file relatorio-producao.txt as \relatorio-producao.txt
+getting file \relatorio-producao.txt of size 29 as copia.txt
+$ smbclient //arquivos.cardeal.local/producao -U pedro -c "ls"
+tree connect failed: NT_STATUS_ACCESS_DENIED
+\end{lstlisting}
+
+\paragraph{E-mail.} Pelo Thunderbird, a conta \code{augusto@cardeal.local} enviou uma mensagem para \code{pedro@cardeal.local}, e ela apareceu na caixa de entrada do \code{pedro} (Figura~\ref{fig:thunderbird}). Depois o \code{pedro} respondeu a mensagem e a resposta chegou na caixa de entrada do \code{augusto}, então a troca funciona nos dois sentidos.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.8\textwidth]{imagens/thunderbird.png}
+  \caption{Mensagem recebida na conta \code{pedro@cardeal.local}}
+  \label{fig:thunderbird}
+\end{figure}
+
+% ---------------------------------------------------------------------------
+\section{Protocolos utilizados}
+
+\begin{center}
+\small
+\begin{tabularx}{\textwidth}{@{}X l X l@{}}
+  \toprule
+  \textbf{Serviço} & \textbf{Aplicação} & \textbf{Transporte} & \textbf{Rede} \\
+  \midrule
+  Atribuição de endereço  & DHCP              & UDP, portas 67 (servidor) e 68 (cliente) & IPv4 \\
+  Resolução de nomes      & DNS               & UDP, porta 53  & IPv4 \\
+  Página web              & HTTP              & TCP, porta 80  & IPv4 \\
+  Arquivos compartilhados & SMB               & TCP, porta 445 & IPv4 \\
+  Envio de e-mail         & SMTP              & TCP, porta 25  & IPv4 \\
+  Leitura de e-mail       & IMAP              & TCP, porta 143 & IPv4 \\
+  Acesso à internet       & HTTP, HTTPS e DNS & TCP e UDP      & IPv4, com NAT na \code{gw} \\
+  \bottomrule
+\end{tabularx}
+\end{center}
+
+Em todos os casos a camada de rede é o IP. Para um cliente receber endereço, por exemplo, são usados o DHCP, o UDP e o IP. Para abrir a página são usados o DNS (sobre UDP e IP) para descobrir o endereço e depois o HTTP (sobre TCP e IP).
+
+Abaixo da camada de rede, dentro da LAN, aparece também o ARP, que liga um endereço IP ao endereço MAC da placa. Na captura do e-mail ele aparece nos pacotes 177 e 178, em que o cliente confirma o MAC do gateway \code{192.168.10.1}. Na captura do DHCP aparece ainda o ICMP: antes de oferecer um endereço, o servidor DHCP manda um ping para ele, para ter certeza de que está livre.
+
+% ---------------------------------------------------------------------------
+\section{Capturas com o Wireshark e análise}
+
+As quatro capturas foram feitas na VM \code{cliente}, na placa \code{enp0s8}, e estão na pasta \code{wireshark/}.
+
+\subsection{DHCP (\code{dhcp.pcapng})}
+
+A captura foi feita enquanto o cliente soltava o endereço e pedia de novo (\code{sudo networkctl reconfigure enp0s8}). Filtro usado: \code{dhcp}.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{imagens/wireshark-dhcp.png}
+  \caption{Troca de mensagens do DHCP}
+  \label{fig:dhcp}
+\end{figure}
+
+\begin{center}
+\begin{tabular}{@{}l l l l l@{}}
+  \toprule
+  \textbf{Pacote} & \textbf{Mensagem} & \textbf{IP de origem} & \textbf{IP de destino} & \textbf{Portas} \\
+  \midrule
+  1 & Release  & \code{192.168.10.100} & \code{192.168.10.1}    & 68 para 67 \\
+  2 & Discover & \code{0.0.0.0}        & \code{255.255.255.255} & 68 para 67 \\
+  6 & Offer    & \code{192.168.10.1}   & \code{192.168.10.100}  & 67 para 68 \\
+  8 & Request  & \code{0.0.0.0}        & \code{255.255.255.255} & 68 para 67 \\
+  9 & ACK      & \code{192.168.10.1}   & \code{192.168.10.100}  & 67 para 68 \\
+  \bottomrule
+\end{tabular}
+\end{center}
+
+No Release o cliente ainda tem o endereço, então usa ele como origem. No Discover e no Request o cliente não tem IP, por isso a origem é \code{0.0.0.0} e o destino é o broadcast \code{255.255.255.255} (no Ethernet, \code{ff:ff:ff:ff:ff:ff}). O Offer e o ACK saem do servidor \code{192.168.10.1} direto para o endereço que está sendo entregue, \code{192.168.10.100}, usando o MAC do cliente. O Offer e o ACK trazem a máscara \code{255.255.255.0}, o gateway \code{192.168.10.1}, o DNS \code{192.168.10.1}, o domínio \code{cardeal.local} e o tempo de empréstimo de 600 segundos, que são os valores do \code{dhcpd.conf}.
+
+\subsection{DNS (\code{dns.pcapng})}
+
+A captura foi feita durante o comando \code{dig www.cardeal.local}. Filtro usado: \code{dns}.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{imagens/wireshark-dns.png}
+  \caption{Consulta e resposta do DNS}
+  \label{fig:dns}
+\end{figure}
+
+\begin{itemize}
+  \item \textbf{Nome da consulta:} \code{www.cardeal.local}, tipo A (pacote 1, de \code{192.168.10.100} para \code{192.168.10.1}, UDP porta 53).
+  \item \textbf{Servidor que respondeu:} \code{192.168.10.1}, a VM \code{gw} (pacote 2). A resposta diz que \code{www.cardeal.local} é um CNAME de \code{srv.cardeal.local}, que tem o endereço \code{192.168.10.10}. A flag \emph{Authoritative} vem marcada, porque o servidor é o dono da zona.
+\end{itemize}
+
+\subsection{HTTP (\code{http.pcapng})}
+
+A captura foi feita ao abrir \code{http://www.cardeal.local} no Firefox. Filtro usado: \code{tcp.port~==~80}.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{imagens/wireshark-http.png}
+  \caption{Conexão TCP e GET do HTTP}
+  \label{fig:http}
+\end{figure}
+
+\begin{itemize}
+  \item \textbf{Estabelecimento da conexão TCP:} pacotes 6, 7 e 8. O cliente \code{192.168.10.100} manda o SYN para a porta 80 de \code{192.168.10.10}, o servidor responde com SYN, ACK e o cliente confirma com ACK.
+  \item \textbf{GET:} pacote 9, \code{GET / HTTP/1.1} com o cabeçalho \code{Host: www.cardeal.local}. O servidor responde no pacote 11 com \code{HTTP/1.1 200 OK}.
+  \item \textbf{URL que aparece na mensagem:} \code{http://www.cardeal.local/} (campo \emph{Full request URI}).
+\end{itemize}
+
+Em seguida o navegador pede sozinho o \code{/favicon.ico} e recebe 404, porque a página não tem ícone. A conexão é fechada nos pacotes 16 a 18, com FIN, ACK dos dois lados.
+
+\subsection{E-mail (\code{email.pcapng})}
+
+A captura foi feita desde a abertura do Thunderbird até a leitura da mensagem pelo destinatário. Filtro usado na figura: \code{tcp.port~==~25}.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{imagens/wireshark-email.png}
+  \caption{Sessão SMTP do envio da mensagem}
+  \label{fig:email}
+\end{figure}
+
+O envio usa o protocolo SMTP, sobre TCP, na porta 25 do servidor \code{192.168.10.20}:
+
+\begin{center}
+\small
+\begin{tabularx}{\textwidth}{@{}l l X@{}}
+  \toprule
+  \textbf{Pacote} & \textbf{Sentido} & \textbf{Conteúdo} \\
+  \midrule
+  179 a 181  & cliente e servidor    & SYN, SYN ACK e ACK (conexão TCP) \\
+  182        & servidor para cliente & \code{220 mail.cardeal.local ESMTP Postfix (Ubuntu)} \\
+  184        & cliente para servidor & \code{EHLO [192.168.10.100]} \\
+  187        & cliente para servidor & \code{MAIL FROM:<augusto@cardeal.local>} \\
+  189        & cliente para servidor & \code{RCPT TO:<pedro@cardeal.local>} \\
+  191        & cliente para servidor & \code{DATA} \\
+  193 e 194  & cliente para servidor & cabeçalhos e texto da mensagem \\
+  196        & servidor para cliente & \code{250 2.0.0 Ok: queued} \\
+  240 e 241  & cliente e servidor    & \code{QUIT} e \code{221 2.0.0 Bye} \\
+  \bottomrule
+\end{tabularx}
+\end{center}
+
+\textbf{Quem iniciou a comunicação:} a troca de mensagens começa pelo SMTP, e quem abre a conexão é o cliente (\code{192.168.10.100}, o Thunderbird), que manda o SYN no pacote 179. Já dentro do SMTP, a primeira mensagem é do servidor, que se apresenta com o código \code{220} no pacote 182, e só depois o cliente manda o \code{EHLO}.
+
+A mesma captura mostra o IMAP, na porta 143 (filtro \code{imap}). No começo o Thunderbird faz o login das duas contas. Depois do envio ele grava uma cópia na pasta de enviados do \code{augusto} (\code{append \textquotedbl{}Sent\textquotedbl{}}, pacote 201). No pacote 211 o servidor avisa a conta do \code{pedro} que chegou mensagem (\code{* 1 EXISTS}) e o Thunderbird busca o conteúdo com \code{UID fetch} (pacotes 222 a 230). Como não há TLS, o texto da mensagem aparece legível tanto no SMTP quanto no IMAP.
+
+% ---------------------------------------------------------------------------
+\section{Justificativas das decisões}
+
+\begin{itemize}
+  \item \textbf{Três VMs servidoras e uma cliente.} DHCP e DNS ficaram junto com o gateway porque todo cliente precisa deles assim que entra na rede, como acontece em um roteador comum. Web e Samba ficaram juntos por serem serviços simples e voltados ao usuário. O e-mail ficou separado porque envolve dois programas e contas de usuário, e separado fica mais fácil de configurar e de ver o tráfego. O cliente não conta entre as três VMs mínimas, pois serve só para os testes.
+  \item \textbf{Serviços acessíveis só pela LAN.} A problemática fala em atender também a demanda externa, mas todos os requisitos listados são internos (o e-mail, por exemplo, é descrito como serviço interno). Por isso os serviços respondem apenas na rede interna, e a ligação com a rede externa é a saída dos funcionários para a internet pelo gateway.
+  \item \textbf{Ubuntu Server no lugar do Debian 12 da proposta.} O grupo tem mais prática com o Ubuntu. Os servidores não têm interface gráfica para gastar menos memória.
+  \item \textbf{Rede Interna do VirtualBox.} Nesse modo o VirtualBox não roda DHCP próprio, então não há conflito com o nosso servidor, e as VMs só saem para a internet pela \code{gw}.
+  \item \textbf{Rede \code{192.168.10.0/24}.} Não coincide com a rede do NAT do VirtualBox (\code{10.0.2.0/24}) nem com as redes de casa mais comuns (\code{192.168.0.0/24} e \code{192.168.1.0/24}).
+  \item \textbf{Faixa do DHCP de .100 a .200.} Deixa os endereços baixos para os servidores, que usam IP fixo.
+  \item \textbf{\code{www} e \code{arquivos} como CNAME de \code{srv}.} Se o servidor mudar de endereço, só um registro A precisa ser alterado.
+  \item \textbf{Serviços sem criptografia (HTTP, SMTP e IMAP).} Não seria adequado em uma empresa real, mas permite ler os protocolos no Wireshark, que é o objetivo do trabalho.
+  \item \textbf{Samba com dois compartilhamentos e acesso por grupo.} Mostra o controle de acesso: o mesmo usuário entra em um compartilhamento e é negado no outro.
+  \item \textbf{768 MB de memória na \code{gw}} (a proposta previa 512 MB) e \textbf{10 GB de disco na \code{mail}} (previa 8 GB). Os motivos estão na seção~\ref{sec:dificuldades}.
+\end{itemize}
+
+% ---------------------------------------------------------------------------
+\section{Dificuldades encontradas e soluções}
+\label{sec:dificuldades}
+
+\begin{itemize}
+  \item \textbf{Instalador do Ubuntu travando com 1 GB.} Na instalação pela ISO o instalador do Ubuntu 26.04 travava com 1024 MB de memória. Foi preciso aumentar a memória durante a instalação e voltar para 1 GB depois.
+  \item \textbf{\code{gw} não ligava com 512 MB.} Com 512 MB o Ubuntu 26.04 dava \emph{kernel panic} por falta de memória no boot. Com 768 MB a VM liga e sobra memória com os três serviços rodando.
+  \item \textbf{Disco da \code{mail} com 8 GB ficaria apertado.} A instalação do Ubuntu, que usa LVM, ocupou mais da metade dos 8 GB previstos. O disco foi criado com 10 GB para dar mais folga. Como a alocação é dinâmica, o espaço só é ocupado no computador conforme o uso.
+  \item \textbf{VMs em computadores diferentes.} Um integrante usa Windows e o outro um Mac com processador ARM, e uma VM exportada de um não roda no outro. A solução foi manter tudo em scripts no git e montar as quatro VMs em um só computador, rodando os mesmos scripts.
+  \item \textbf{Nome das placas de rede.} No VirtualBox do Windows as placas aparecem como \code{enp0s3} e \code{enp0s8}, e no Mac ARM como \code{enp0s8} e \code{enp0s9}. Os scripts da \code{gw} passaram a receber os nomes pelas variáveis \code{WAN} e \code{LAN}. Na \code{srv} e na \code{mail}, que têm uma placa só, o nome foi trocado direto no arquivo de rede (\code{enp0s3} no Windows e \code{enp0s8} no Mac).
+  \item \textbf{VM clonada sem endereço IP.} No PC com Windows, a \code{srv} foi criada como clone da \code{mail}, com um novo endereço MAC. Na Rede Interna o IP fixo não subia, e o \code{netplan apply} mostrava \code{Cannot find unique matching interface for enp0s3}. O arquivo \code{00-installer-config.yaml}, gravado pelo instalador do Ubuntu, prendia a placa ao endereço MAC da \code{mail}, que não existe na \code{srv}. O \code{rede.sh} passou a tirar esse arquivo antes de instalar o \code{01-srv.yaml}, e a \code{srv} subiu com \code{192.168.10.10}.
+  \item \textbf{Dovecot 2.4.} O Ubuntu 26.04 instala o Dovecot 2.4, que mudou o formato da configuração em relação ao 2.3 (por exemplo \code{mail\_driver} e \code{mail\_path} no lugar de \code{mail\_location}). O arquivo \code{dovecot-cardeal.conf} foi escrito para a versão nova.
+  \item \textbf{Caixa de entrada do IMAP.} O login no IMAP funcionava, mas abrir a caixa de entrada dava erro de permissão, porque o padrão do Ubuntu aponta a INBOX para \code{/var/mail} e o Postfix entrega em \code{\textasciitilde/Maildir}. Foi resolvido com \code{mail\_inbox\_path = \textasciitilde/Maildir}.
+  \item \textbf{Domínio do Postfix.} A instalação gravou o domínio como \code{mailcardeal.local}. O \code{setup.sh} corrige com \code{postconf -e}.
+  \item \textbf{Domínio \code{.local} e mDNS.} A proposta previa problema para resolver nomes \code{.local} no cliente, por causa do mDNS. Nos testes isso não aconteceu: mesmo com o \code{mdns4\_minimal} no \code{/etc/nsswitch.conf}, o \code{www.cardeal.local} foi resolvido pelo DNS, porque o mDNS só trata nomes com um nível antes do \code{.local} (como \code{cliente.local}). O \code{dig} apenas mostra um aviso de que \code{.local} é reservado para mDNS.
+  \item \textbf{\code{dig} mostrando \code{127.0.0.53}.} No Ubuntu o \code{dig} mostra como servidor o \code{127.0.0.53}, que é o resolvedor local (systemd-resolved) repassando a consulta. Na captura o pacote aparece indo para \code{192.168.10.1}, e com \code{dig @192.168.10.1} o servidor aparece direto.
+  \item \textbf{Renovação do DHCP.} A ideia era usar \code{dhclient -r} e \code{dhclient}, mas no Ubuntu 26.04 quem cuida do DHCP é o systemd-networkd. O comando \code{networkctl reconfigure} solta o endereço e pede de novo, gerando as mensagens Release, Discover, Offer, Request e ACK.
+  \item \textbf{IMAP ilegível na primeira captura.} O Thunderbird ativa a compressão do IMAP (\code{COMPRESS=DEFLATE}) quando o servidor oferece, e os comandos apareciam embaralhados no Wireshark. A compressão foi desligada no editor de configurações do Thunderbird (opção \code{use\_compress\_deflate}) e a captura foi refeita.
+  \item \textbf{Tráfego a mais do Firefox.} Ao digitar o endereço, o Firefox consultava sugestões de busca na internet, o que enchia a captura do HTTP. As sugestões foram desligadas antes de capturar de novo.
+\end{itemize}
+
+% ---------------------------------------------------------------------------
+\section{Conclusão}
+
+A infraestrutura pedida foi implementada por completo. O cliente recebe endereço, gateway e DNS pelo DHCP, resolve os nomes do domínio \code{cardeal.local}, abre a página da empresa, acessa os arquivos pelo SMB, troca e-mails entre contas do domínio e navega na internet pelo gateway. As capturas mostram o funcionamento do DHCP, do DNS, do HTTP e do SMTP, com os protocolos de transporte e de rede usados por cada um, e todos os scripts de configuração estão no repositório \url{https://github.com/AugustoMenchaca/cardeal-rede}.
+
+\end{document}

@@ -8,22 +8,24 @@
 
 ## Pontos de atenção
 
-- Instalar e testar somente após o DNS estar respondendo o registro `MX` de `cardeal.local` apontando para `mail.cardeal.local`.
+- O `setup.sh` testa o servidor sozinho, sem DNS. O teste pelo Thunderbird no `cliente` depende do DNS da `gw` (registro `MX` de `cardeal.local` apontando para `mail.cardeal.local`).
 - Manter SMTP e IMAP em texto claro (sem TLS obrigatório) para permitir leitura da troca de mensagens no Wireshark.
 - Garantir o mesmo formato de caixa postal (`Maildir`) configurado tanto no Postfix (`home_mailbox = Maildir/`) quanto no Dovecot 2.4 (`mail_driver = maildir` e `mail_path = ~/Maildir`).
-- Criar ao menos duas contas de usuários (ex.: `augusto@cardeal.local` e `pedro@cardeal.local`) para demonstração da troca interna pelo Thunderbird.
 
 ## Arquivos
 
 | Arquivo | O que faz |
 | :--- | :--- |
-| `setup.sh` | ajusta o Postfix com `postconf -e`, instala o arquivo do Dovecot, valida e reinicia os serviços |
-| `dovecot-cardeal.conf` | vai para `/etc/dovecot/conf.d/99-cardeal.conf` (Dovecot **2.4.2**, o instalado no Ubuntu 26.04) |
-| `CREDENCIAIS.md` | usuários e senhas de teste das contas |
-
-Pacotes já instalados: `postfix` 3.10.6 e `dovecot-imapd` 2.4.2. As contas `augusto` e `pedro` já existem (`adduser`).
+| `setup.sh` | instala o Postfix (3.10.6) e o Dovecot (2.4.2), cria as contas `augusto` e `pedro`, configura os dois serviços, testa o envio (SMTP) e a leitura (IMAP) e grava `main.cf` |
+| `dovecot-cardeal.conf` | vai para `/etc/dovecot/conf.d/99-cardeal.conf` (formato do Dovecot 2.4, o instalado no Ubuntu 26.04) |
+| `main.cf` | configuração final do Postfix (`postconf -n`), gerada pelo `setup.sh` |
+| `01-mail.yaml` | vai para `/etc/netplan/01-mail.yaml`: IP fixo `192.168.10.20/24`. A placa é `enp0s3` no VirtualBox do Windows; no Mac ARM é `enp0s8` |
+| `rede.sh` | instala o `01-mail.yaml` sem aplicar na hora (o IP novo derrubaria o SSH pela placa NAT) |
+| `CREDENCIAIS.md` | usuários e senhas de teste das VMs |
 
 ## Como aplicar (da máquina Windows, com a VM em NAT)
+
+Se a pasta já existe na VM, apagar antes (`sudo rm -rf ~/email`): copiada do Windows ela fica sem permissão de escrita e o `scp` não cria os arquivos novos.
 
 ```powershell
 scp -P 2223 -r email aluno@127.0.0.1:~/
@@ -34,7 +36,15 @@ ssh -p 2223 aluno@127.0.0.1
 cd ~/email && sudo bash setup.sh
 ```
 
-O script instala os pacotes, cria as contas `augusto` e `pedro`, configura Postfix e Dovecot, **testa o envio (SMTP) e a leitura (IMAP)** e grava `main.cf` na própria pasta. Pode ser rodado de novo sem problema.
+O script pode ser rodado de novo sem problema.
+
+Para a fase B (Rede Interna `cardeal-lan`):
+
+```bash
+cd ~/email && sudo bash rede.sh && sudo poweroff
+```
+
+Depois trocar o Adaptador 1 para Rede Interna `cardeal-lan` no VirtualBox e ligar a VM. Ela sobe com `192.168.10.20`.
 
 ## Como testar na mão
 

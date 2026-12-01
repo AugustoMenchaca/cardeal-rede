@@ -42,7 +42,7 @@ Projeto prático da disciplina de **Redes de Computadores** (CDTec / UFPel) para
 ├── email/         # Configuração do Postfix + Dovecot e scripts da VM mail
 ├── cliente/       # Programas da VM cliente e checklist de testes
 ├── wireshark/     # Capturas obrigatórias (.pcapng) e guia de análise
-└── relatorio/     # Template e versão final do relatório
+└── relatorio/     # Relatório final (fonte e PDF) e diário de bordo
 ```
 
 ## Ordem de Implementação
@@ -53,6 +53,6 @@ Projeto prático da disciplina de **Redes de Computadores** (CDTec / UFPel) para
 4. Configurar o servidor DNS em [`dns/`](dns/README.md) (`gw`) e validar resolução direta, reversa e externa.
 5. Configurar Apache e Samba em [`web/`](web/README.md) e [`samba/`](samba/README.md) (`srv`).
 6. Configurar Postfix e Dovecot em [`email/`](email/README.md) (`mail`) após DNS (`MX`) validado.
-7. Executar os testes em [`cliente/CHECKLIST_TESTES.md`](cliente/CHECKLIST_TESTES.md), salvar as capturas em [`wireshark/`](wireshark/README.md) e consolidar [`relatorio/TEMPLATE_RELATORIO.md`](relatorio/TEMPLATE_RELATORIO.md).
+7. Executar os testes em [`cliente/CHECKLIST_TESTES.md`](cliente/CHECKLIST_TESTES.md), salvar as capturas em [`wireshark/`](wireshark/README.md) e consolidar o relatório em [`relatorio/relatorio.tex`](relatorio/relatorio.tex) (PDF em [`relatorio/relatorio.pdf`](relatorio/relatorio.pdf)).
 
 > **Dica de segurança:** tirar snapshot das VMs no VirtualBox antes de cada etapa concluída e versionar todos os arquivos de configuração e scripts neste repositório.
