@@ -1,6 +1,6 @@
 // /etc/bind/named.conf.local da VM gw
 
-// zona direta
+// zona direta, tudo que tem esse final fica dentro do arquivo 
 zone "cardeal.local" {
     type master;
     file "/etc/bind/db.cardeal.local";

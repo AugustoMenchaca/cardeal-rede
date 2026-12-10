@@ -1,0 +1,68 @@
+Ver o IP que veio do DHCP
+ip -br addr show enp0s8
+
+Ver o gateway
+ip route
+
+Ver o DNS e o dominio
+resolvectl status enp0s8
+
+WIRESHARK (barra de filtro, nao no terminal): DHCP
+dhcp
+
+Soltar e pedir o IP de novo
+sudo networkctl reconfigure enp0s8
+
+WIRESHARK (barra de filtro, nao no terminal): DNS
+dns
+
+Consultar o nome do site
+dig @192.168.10.1 www.cardeal.local
+
+WIRESHARK (barra de filtro, nao no terminal): HTTP
+tcp.port == 80
+
+FIREFOX (barra de endereco, nao no terminal): site da empresa
+http://www.cardeal.local
+
+WIRESHARK (barra de filtro, nao no terminal): SMTP, so as mensagens
+smtp
+
+WIRESHARK (barra de filtro, nao no terminal): SMTP com o handshake TCP (mostra quem iniciou)
+tcp.port == 25
+
+WIRESHARK (barra de filtro, nao no terminal): IMAP
+imap
+
+Consultar o MX
+dig @192.168.10.1 cardeal.local MX
+
+Consultar o reverso
+dig @192.168.10.1 -x 192.168.10.20
+
+Testar o Apache (mostra o IP e a porta 80)
+nc -zv www.cardeal.local 80
+
+Testar o Samba (mostra o IP e a porta 445)
+nc -zv arquivos.cardeal.local 445
+
+SRV (console da srv, nao no cliente): ver o Apache e o Samba escutando
+sudo ss -tlnp | grep -E "apache2|smbd"
+
+Entrar na pasta projetos
+smbclient //arquivos.cardeal.local/projetos -U pedro -c "ls"
+
+Entrar na pasta producao (negado)
+smbclient //arquivos.cardeal.local/producao -U pedro -c "ls"
+
+Testar a internet
+ping -c 3 8.8.8.8
+
+Consultar um nome externo
+dig @192.168.10.1 example.com
+
+THUNAR (File Manager, Ctrl+L na barra de endereco, nao no terminal): abrir a pasta projetos
+smb://arquivos.cardeal.local/projetos
+
+THUNAR (File Manager, Ctrl+L na barra de endereco, nao no terminal): abrir a pasta producao (negado para o pedro)
+smb://arquivos.cardeal.local/producao

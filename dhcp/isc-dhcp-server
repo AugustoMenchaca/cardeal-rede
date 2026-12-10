@@ -1,4 +1,4 @@
 # /etc/default/isc-dhcp-server
 # o DHCP responde so na placa da LAN (enp0s8), nunca na WAN
-INTERFACESv4="enp0s8"
+INTERFACESv4="enp0s8" 
 INTERFACESv6=""
